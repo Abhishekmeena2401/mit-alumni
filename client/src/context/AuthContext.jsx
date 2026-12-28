@@ -8,10 +8,18 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   const checkAuth = async () => {
+    const token = localStorage.getItem('token');
+    if (!token) {
+      setUser(null);
+      setLoading(false);
+      return;
+    }
+
     try {
       const res = await api.get('/auth/me');
       setUser(res.data.user);
     } catch {
+      localStorage.removeItem('token');
       setUser(null);
     } finally {
       setLoading(false);
@@ -24,22 +32,21 @@ export function AuthProvider({ children }) {
 
   const login = async (credentials) => {
     const res = await api.post('/auth/login', credentials);
+    localStorage.setItem('token', res.data.token);
     setUser(res.data.user);
     return res.data;
   };
 
   const signup = async (formData) => {
     const res = await api.post('/auth/signup', formData);
+    localStorage.setItem('token', res.data.token);
     setUser(res.data.user);
     return res.data;
   };
 
-  const logout = async () => {
-    try {
-      await api.post('/auth/logout');
-    } finally {
-      setUser(null);
-    }
+  const logout = () => {
+    localStorage.removeItem('token');
+    setUser(null);
   };
 
   const value = {
@@ -51,16 +58,11 @@ export function AuthProvider({ children }) {
     login,
     signup,
     logout,
-    refreshUser: checkAuth,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used inside an AuthProvider');
-  }
-  return context;
+  return useContext(AuthContext);
 }

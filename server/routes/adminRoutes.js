@@ -19,14 +19,22 @@ import {
   getContacts,
   deleteContact,
 } from '../controllers/adminController.js';
-import { protect, requireRole } from '../middleware/auth.js';
+import { protect } from '../middleware/auth.js';
 import { validateBody } from '../middleware/validate.js';
 import { eventSchema, newsSchema, gallerySchema, quoteSchema } from '../validators/schemas.js';
 
 const router = Router();
 
-// Protect ALL admin routes: must be logged in AND have role === 'admin'
-router.use(protect, requireRole('admin'));
+// Protect all admin routes: must be logged in as admin
+router.use(protect, (req, res, next) => {
+  if (req.user.role !== 'admin') {
+    return res.status(403).json({
+      success: false,
+      message: 'Admin access only.',
+    });
+  }
+  next();
+});
 
 router.get('/dashboard', getDashboardStats);
 

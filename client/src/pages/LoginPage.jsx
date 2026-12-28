@@ -1,36 +1,33 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Lock, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function LoginPage() {
-  const [form, setForm] = useState({ email: '', password: '' });
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const { login } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    setSubmitting(true);
+    setLoading(true);
 
     try {
-      const data = await login(form);
-      const from = location.state?.from;
+      const data = await login({ email, password });
       if (data.user.role === 'admin') {
-        navigate('/admin', { replace: true });
-      } else if (from && from !== '/login') {
-        navigate(from, { replace: true });
+        navigate('/admin');
       } else {
-        navigate('/profile', { replace: true });
+        navigate('/profile');
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Invalid email or password.');
+      setError(err.response?.data?.message || 'Login failed.');
     } finally {
-      setSubmitting(false);
+      setLoading(false);
     }
   };
 
@@ -43,7 +40,7 @@ export default function LoginPage() {
             alt="Malwa Institute of Technology"
             className="h-12 mx-auto object-contain mb-3"
           />
-          <h1 className="font-serif text-2xl font-semibold text-navy-900">Member Login</h1>
+          <h1 className="font-serif text-2xl font-semibold text-navy-900">Login</h1>
         </div>
 
         {error && (
@@ -62,8 +59,8 @@ export default function LoginPage() {
               id="login-email"
               type="email"
               required
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               placeholder="name@example.com"
               className="input-field"
             />
@@ -77,21 +74,21 @@ export default function LoginPage() {
               id="login-password"
               type="password"
               required
-              value={form.password}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
-              placeholder="Enter password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Password"
               className="input-field"
             />
           </div>
 
-          <button type="submit" disabled={submitting} className="btn-primary w-full py-2.5">
+          <button type="submit" disabled={loading} className="btn-primary w-full py-2.5">
             <Lock className="w-4 h-4" />
-            {submitting ? 'Logging In...' : 'Log In'}
+            {loading ? 'Logging in...' : 'Login'}
           </button>
         </form>
 
         <p className="text-center text-sm text-slate-600 pt-2 border-t border-slate-100">
-          New here?{' '}
+          No account?{' '}
           <Link to="/signup" className="font-semibold text-skyaccent-700 hover:underline">
             Sign Up
           </Link>

@@ -2,22 +2,14 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 
-function createToken(userId) {
+// Helper: create a JWT token valid for 7 days
+function generateToken(userId) {
   return jwt.sign({ id: userId }, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_EXPIRES_IN || '7d',
+    expiresIn: '7d',
   });
 }
 
-function getCookieOptions() {
-  const isProd = process.env.NODE_ENV === 'production';
-  return {
-    httpOnly: true,
-    secure: isProd, // HTTPS only in production
-    sameSite: process.env.COOKIE_SAME_SITE || (isProd ? 'none' : 'lax'),
-    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-  };
-}
-
+// Helper: return user object without password
 function formatUser(user) {
   return {
     id: user._id,
@@ -39,6 +31,7 @@ function formatUser(user) {
   };
 }
 
+// POST /api/auth/signup
 export async function signup(req, res, next) {
   try {
     const {
@@ -52,41 +45,53 @@ export async function signup(req, res, next) {
       currentYear,
     } = req.body;
 
-    // Never allow public signup as admin
-    const safeRole = role === 'alumni' ? 'alumni' : 'student';
-
-    const existing = await User.findOne({ email: email.toLowerCase() });
-    if (existing) {
-      return res.status(409).json({
+    if (!name || !email || !password) {
+      return res.status(400).json({
         success: false,
-        message: 'An account with this email already exists.',
+        message: 'Name, email, and password are required.',
       });
     }
 
+    if (password.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 6 characters.',
+      });
+    }
+
+    const existingUser = await User.findOne({ email: email.toLowerCase().trim() });
+    if (existingUser) {
+      return res.status(409).json({
+        success: false,
+        message: 'Email is already registered.',
+      });
+    }
+
+    // Hash password with bcrypt
     const hashedPassword = await bcrypt.hash(password, 10);
 
+    // Public signup can only create alumni or student (never admin)
+    const userRole = role === 'student' ? 'student' : 'alumni';
+
     const user = await User.create({
-      name,
-      email: email.toLowerCase(),
+      name: name.trim(),
+      email: email.toLowerCase().trim(),
       password: hashedPassword,
-      role: safeRole,
-      department,
-      graduationYear: safeRole === 'alumni' ? graduationYear : undefined,
-      currentCourse: safeRole === 'student' ? currentCourse : '',
-      currentYear: safeRole === 'student' ? currentYear : '',
-      isVerified: false, // Always unverified by default
+      role: userRole,
+      department: department || '',
+      graduationYear: userRole === 'alumni' && graduationYear ? Number(graduationYear) : undefined,
+      currentCourse: userRole === 'student' ? currentCourse || '' : '',
+      currentYear: userRole === 'student' ? currentYear || '' : '',
+      isVerified: false,
       isMentor: false,
     });
 
-    const token = createToken(user._id);
-    res.cookie('token', token, getCookieOptions());
+    const token = generateToken(user._id);
 
     res.status(201).json({
       success: true,
-      message:
-        safeRole === 'alumni'
-          ? 'Account created! Your alumni profile is awaiting admin approval.'
-          : 'Student account created successfully!',
+      message: 'Account created successfully.',
+      token,
       user: formatUser(user),
     });
   } catch (err) {
@@ -94,11 +99,19 @@ export async function signup(req, res, next) {
   }
 }
 
+// POST /api/auth/login
 export async function login(req, res, next) {
   try {
     const { email, password } = req.body;
 
-    const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email and password are required.',
+      });
+    }
+
+    const user = await User.findOne({ email: email.toLowerCase().trim() }).select('+password');
     if (!user) {
       return res.status(401).json({
         success: false,
@@ -114,12 +127,12 @@ export async function login(req, res, next) {
       });
     }
 
-    const token = createToken(user._id);
-    res.cookie('token', token, getCookieOptions());
+    const token = generateToken(user._id);
 
     res.json({
       success: true,
       message: 'Logged in successfully.',
+      token,
       user: formatUser(user),
     });
   } catch (err) {
@@ -127,20 +140,7 @@ export async function login(req, res, next) {
   }
 }
 
-export function logout(req, res) {
-  const isProd = process.env.NODE_ENV === 'production';
-  res.clearCookie('token', {
-    httpOnly: true,
-    secure: isProd,
-    sameSite: process.env.COOKIE_SAME_SITE || (isProd ? 'none' : 'lax'),
-  });
-
-  res.json({
-    success: true,
-    message: 'Logged out successfully.',
-  });
-}
-
+// GET /api/auth/me (protected)
 export function getMe(req, res) {
   res.json({
     success: true,

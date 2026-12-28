@@ -19,7 +19,7 @@ const userSchema = new mongoose.Schema(
     password: {
       type: String,
       required: [true, 'Password is required'],
-      minlength: 8,
+      minlength: 6,
       select: false, // Never return password hashes by default
     },
     role: {

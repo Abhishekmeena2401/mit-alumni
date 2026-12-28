@@ -1,27 +1,26 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 
-/**
- * Verifies the HTTP-only JWT cookie and attaches the user (without password) to req.user.
- */
+// Read JWT from "Authorization: Bearer <token>" header and verify it
 export async function protect(req, res, next) {
   try {
-    const token = req.cookies?.token;
+    const authHeader = req.headers.authorization;
 
-    if (!token) {
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return res.status(401).json({
         success: false,
-        message: 'Authentication required. Please log in.',
+        message: 'Please log in to continue.',
       });
     }
 
+    const token = authHeader.split(' ')[1];
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(decoded.id).select('-password');
 
+    const user = await User.findById(decoded.id).select('-password');
     if (!user) {
       return res.status(401).json({
         success: false,
-        message: 'Account not found. Please log in again.',
+        message: 'User not found. Please log in again.',
       });
     }
 
@@ -30,23 +29,7 @@ export async function protect(req, res, next) {
   } catch (err) {
     return res.status(401).json({
       success: false,
-      message: 'Invalid or expired authentication session.',
+      message: 'Invalid or expired token. Please log in again.',
     });
   }
-}
-
-/**
- * Role-based authorization middleware.
- * Example: requireRole('admin')
- */
-export function requireRole(...roles) {
-  return (req, res, next) => {
-    if (!req.user || !roles.includes(req.user.role)) {
-      return res.status(403).json({
-        success: false,
-        message: 'Access denied. You do not have permission for this resource.',
-      });
-    }
-    next();
-  };
 }

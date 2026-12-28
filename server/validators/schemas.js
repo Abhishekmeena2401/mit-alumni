@@ -7,38 +7,6 @@ export const contactSchema = Joi.object({
   message: Joi.string().trim().min(10).max(3000).required(),
 });
 
-// Public signup allows student and alumni only (never admin)
-export const signupSchema = Joi.object({
-  name: Joi.string().trim().min(2).max(120).required(),
-  email: Joi.string().trim().email().max(180).required(),
-  password: Joi.string().min(8).max(128).required(),
-  confirmPassword: Joi.string().valid(Joi.ref('password')).required().messages({
-    'any.only': 'Passwords do not match',
-  }),
-  role: Joi.string().valid('student', 'alumni').required(),
-  department: Joi.string().trim().min(2).max(120).required(),
-  graduationYear: Joi.when('role', {
-    is: 'alumni',
-    then: Joi.number().integer().min(2000).max(2100).required(),
-    otherwise: Joi.optional(),
-  }),
-  currentCourse: Joi.when('role', {
-    is: 'student',
-    then: Joi.string().trim().min(2).max(80).required(),
-    otherwise: Joi.optional(),
-  }),
-  currentYear: Joi.when('role', {
-    is: 'student',
-    then: Joi.string().trim().min(2).max(40).required(),
-    otherwise: Joi.optional(),
-  }),
-});
-
-export const loginSchema = Joi.object({
-  email: Joi.string().trim().email().required(),
-  password: Joi.string().required(),
-});
-
 const imagePathOrUrl = Joi.string()
   .trim()
   .pattern(/^(\/assets\/[a-zA-Z0-9/_.-]+|https?:\/\/\S+)$/)
