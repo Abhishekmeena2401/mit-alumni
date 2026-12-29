@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Mail, MapPin, Phone, ExternalLink } from 'lucide-react';
+import { CONTACT_INFO, SITE_LOGO_ALT, SITE_LOGO_PATH } from '../data/siteConfig';
 
 export default function Footer() {
   return (
@@ -9,8 +10,8 @@ export default function Footer() {
         <div className="space-y-4">
           <div className="flex items-center gap-3 bg-white rounded-lg p-2.5 w-fit">
             <img
-              src="/assets/logo/mit-logo.png"
-              alt="Malwa Institute of Technology"
+              src={SITE_LOGO_PATH}
+              alt={SITE_LOGO_ALT}
               className="h-10 w-auto object-contain"
             />
           </div>
@@ -26,8 +27,9 @@ export default function Footer() {
           <h3 className="font-serif text-white text-base font-semibold mb-4">Quick Links</h3>
           <ul className="space-y-2.5 text-sm">
             {[
-              { label: 'About the Association', to: '/about' },
+              { label: 'About Us', to: '/about' },
               { label: 'Alumni Directory', to: '/alumni' },
+              { label: 'Incubation & Startups', to: '/incubation' },
               { label: 'Events & Reunions', to: '/events' },
               { label: 'News & Announcements', to: '/news' },
               { label: 'Photo Gallery', to: '/gallery' },
@@ -73,17 +75,50 @@ export default function Footer() {
           <ul className="space-y-3 text-sm text-slate-300/90">
             <li className="flex items-start gap-2.5">
               <MapPin className="w-4 h-4 text-skyaccent-400 shrink-0 mt-0.5" />
-              <span>
-                Malwa Institute of Technology, Napania, Dewas Naka Road, Indore, Madhya Pradesh
-              </span>
+              <a
+                href={CONTACT_INFO.mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-skyaccent-300 transition-colors leading-relaxed"
+              >
+                {CONTACT_INFO.address}
+              </a>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <Phone className="w-4 h-4 text-skyaccent-400 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p className="text-[11px] uppercase tracking-wider text-slate-400">Mobile</p>
+                {CONTACT_INFO.mobileNumbers.map((item) => (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    className="block hover:text-skyaccent-300 transition-colors"
+                  >
+                    {item.display}
+                  </a>
+                ))}
+                <p className="text-[11px] uppercase tracking-wider text-slate-400 pt-1">
+                  Telephone
+                </p>
+                {CONTACT_INFO.telephoneNumbers.map((item) => (
+                  <a
+                    key={item.display}
+                    href={item.href}
+                    className="block hover:text-skyaccent-300 transition-colors"
+                  >
+                    {item.display}
+                  </a>
+                ))}
+              </div>
             </li>
             <li className="flex items-center gap-2.5">
               <Mail className="w-4 h-4 text-skyaccent-400 shrink-0" />
-              <span>alumni@mitindore.in</span>
-            </li>
-            <li className="flex items-center gap-2.5">
-              <Phone className="w-4 h-4 text-skyaccent-400 shrink-0" />
-              <span>+91 (0731) MIT Indore</span>
+              <a
+                href={`mailto:${CONTACT_INFO.email}`}
+                className="hover:text-skyaccent-300 transition-colors"
+              >
+                {CONTACT_INFO.email}
+              </a>
             </li>
             <li className="pt-1">
               <Link

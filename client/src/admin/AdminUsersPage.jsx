@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Search, CheckCircle2, XCircle, Trash2 } from 'lucide-react';
+import { Search, CheckCircle2, XCircle, Trash2, Download } from 'lucide-react';
 import api from '../services/api';
+import { downloadAuthenticatedFile } from '../utils/downloadCsv';
 
 export default function AdminUsersPage({ role }) {
   const [users, setUsers] = useState([]);
@@ -8,6 +9,7 @@ export default function AdminUsersPage({ role }) {
   const [verifiedFilter, setVerifiedFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
+  const [exporting, setExporting] = useState(false);
 
   const loadUsers = async () => {
     setLoading(true);
@@ -57,17 +59,47 @@ export default function AdminUsersPage({ role }) {
 
   const isAlumni = role === 'alumni';
 
+  const handleExportCsv = async () => {
+    setExporting(true);
+    setMessage('');
+    try {
+      const endpoint = isAlumni ? '/admin/export/alumni' : '/admin/export/students';
+      const filename = isAlumni ? 'mit-alumni-records.csv' : 'mit-student-records.csv';
+      await downloadAuthenticatedFile(endpoint, filename);
+    } catch (err) {
+      setMessage(err.response?.data?.message || 'Could not download CSV file.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="font-serif text-2xl font-semibold text-navy-900">
-          {isAlumni ? 'Alumni Management' : 'Student Management'}
-        </h2>
-        <p className="text-sm text-slate-600 mt-1">
-          {isAlumni
-            ? 'Approve verified alumni so they appear in the public Alumni Directory.'
-            : 'View and manage registered student accounts.'}
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h2 className="font-serif text-2xl font-semibold text-navy-900">
+            {isAlumni ? 'Alumni Management' : 'Student Management'}
+          </h2>
+          <p className="text-sm text-slate-600 mt-1">
+            {isAlumni
+              ? 'Approve verified alumni so they appear in the public Alumni Directory.'
+              : 'View and manage registered student accounts.'}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleExportCsv}
+          disabled={exporting}
+          className="btn-outline self-start sm:self-auto"
+        >
+          <Download className="w-4 h-4" />
+          {exporting
+            ? 'Downloading...'
+            : isAlumni
+            ? 'Download Alumni CSV'
+            : 'Download Student CSV'}
+        </button>
       </div>
 
       {message && (

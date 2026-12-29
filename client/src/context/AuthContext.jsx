@@ -18,9 +18,12 @@ export function AuthProvider({ children }) {
     try {
       const res = await api.get('/auth/me');
       setUser(res.data.user);
-    } catch {
-      localStorage.removeItem('token');
-      setUser(null);
+    } catch (err) {
+      // Only clear saved token when the server explicitly rejects auth (401)
+      if (err.response?.status === 401) {
+        localStorage.removeItem('token');
+        setUser(null);
+      }
     } finally {
       setLoading(false);
     }

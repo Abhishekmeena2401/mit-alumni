@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Lock, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { SITE_LOGO_PATH, SITE_LOGO_ALT } from '../data/siteConfig';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -36,8 +37,8 @@ export default function LoginPage() {
       <div className="max-w-md w-full card p-8 space-y-6">
         <div className="text-center space-y-2">
           <img
-            src="/assets/logo/mit-logo.png"
-            alt="Malwa Institute of Technology"
+            src={SITE_LOGO_PATH}
+            alt={SITE_LOGO_ALT}
             className="h-12 mx-auto object-contain mb-3"
           />
           <h1 className="font-serif text-2xl font-semibold text-navy-900">Login</h1>

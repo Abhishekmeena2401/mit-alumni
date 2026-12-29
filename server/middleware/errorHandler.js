@@ -29,6 +29,12 @@ export function errorHandler(err, req, res, _next) {
       .join('. ');
   }
 
+  // Oversized JSON payload (e.g. large pitch deck file)
+  if (err.type === 'entity.too.large' || err.status === 413) {
+    statusCode = 413;
+    message = 'Uploaded file is too large. Please upload a file smaller than 2 MB or share a link.';
+  }
+
   // JWT errors
   if (err.name === 'JsonWebTokenError' || err.name === 'TokenExpiredError') {
     statusCode = 401;

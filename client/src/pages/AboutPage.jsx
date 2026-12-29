@@ -2,7 +2,12 @@ import { Link } from 'react-router-dom';
 import { Target, Eye, CheckCircle2, ArrowRight, Users, Calendar, Handshake } from 'lucide-react';
 import PresidentPortrait from '../components/PresidentPortrait';
 import SectionHeader from '../components/SectionHeader';
-import { ASSOCIATION_OBJECTIVES, PRESIDENT_PROFILE } from '../data/sampleData';
+import {
+  ASSOCIATION_OBJECTIVES,
+  PRESIDENT_PROFILE,
+  SECRETARY_PROFILE,
+  OTHER_MEMBERS,
+} from '../data/sampleData';
 
 export default function AboutPage() {
   return (
@@ -106,36 +111,118 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Leadership & President's Profile */}
+      {/* Leadership & President's Message */}
       <section id="leadership" className="py-16 bg-slate-50 border-y border-slate-200/80 scroll-mt-24">
-        <div className="container-page">
-          <SectionHeader
-            eyebrow="Leadership"
-            title="President’s Profile"
-          />
+        <div className="container-page space-y-12">
+          <div>
+            <SectionHeader
+              eyebrow="Leadership"
+              title="President’s Message"
+              description="Editable leadership profile — update confirmed details in client/src/data/sampleData.js."
+            />
 
-          <div className="card p-6 sm:p-10 grid md:grid-cols-12 gap-8 lg:gap-12 items-start">
-            <div className="md:col-span-4 flex flex-col items-center">
-              <PresidentPortrait />
+            <div className="card p-6 sm:p-10 grid md:grid-cols-12 gap-8 lg:gap-12 items-start">
+              <div className="md:col-span-4 flex flex-col items-center">
+                <PresidentPortrait />
+              </div>
+              <div className="md:col-span-8 space-y-5">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="badge-navy">Association Leadership</span>
+                  {PRESIDENT_PROFILE.isDraft && <span className="badge-sample">Editable Details</span>}
+                </div>
+                <div>
+                  <h3 className="font-serif text-2xl sm:text-3xl font-semibold text-navy-900">
+                    {PRESIDENT_PROFILE.name}
+                  </h3>
+                  <p className="text-skyaccent-700 font-medium mt-1">{PRESIDENT_PROFILE.role}</p>
+                </div>
+                {PRESIDENT_PROFILE.bioParagraphs.map((para, idx) => (
+                  <p key={idx} className="text-slate-600 leading-relaxed">
+                    {para}
+                  </p>
+                ))}
+                <blockquote className="border-l-4 border-skyaccent-500 bg-skyaccent-50/70 rounded-r-lg px-5 py-4 text-navy-900 italic leading-relaxed">
+                  “{PRESIDENT_PROFILE.message}”
+                </blockquote>
+              </div>
             </div>
-            <div className="md:col-span-8 space-y-5">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="badge-navy">Association Leadership</span>
+          </div>
+
+          {/* Secretary's Message */}
+          <div id="secretary" className="scroll-mt-24">
+            <SectionHeader eyebrow="Leadership" title="Secretary’s Message" />
+
+            <div className="card p-6 sm:p-10 grid md:grid-cols-12 gap-8 lg:gap-12 items-start">
+              <div className="md:col-span-4 flex flex-col items-center">
+                {SECRETARY_PROFILE.photoUrl ? (
+                  <img
+                    src={SECRETARY_PROFILE.photoUrl}
+                    alt={SECRETARY_PROFILE.name}
+                    className="w-full aspect-[4/5] max-w-xs rounded-xl object-cover object-top shadow-md border border-slate-200"
+                  />
+                ) : (
+                  <div className="w-full aspect-[4/5] max-w-xs rounded-xl bg-gradient-to-br from-navy-900 via-navy-800 to-navy-700 text-white flex flex-col items-center justify-center text-center border border-navy-700 shadow-md p-6">
+                    <div className="w-24 h-24 rounded-full bg-white/10 border border-white/25 flex items-center justify-center font-serif font-semibold text-3xl text-white mb-3">
+                      {SECRETARY_PROFILE.initials}
+                    </div>
+                    <p className="font-serif font-semibold text-base leading-tight">
+                      Photograph Placeholder
+                    </p>
+                    <p className="text-xs text-skyaccent-200 mt-1">Secretary</p>
+                  </div>
+                )}
               </div>
-              <div>
-                <h3 className="font-serif text-2xl sm:text-3xl font-semibold text-navy-900">
-                  {PRESIDENT_PROFILE.name}
-                </h3>
-                <p className="text-skyaccent-700 font-medium mt-1">{PRESIDENT_PROFILE.role}</p>
+              <div className="md:col-span-8 space-y-5">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="badge-navy">Office Bearer</span>
+                  <span className="badge-sample">To Be Confirmed</span>
+                </div>
+                <div>
+                  <h3 className="font-serif text-2xl sm:text-3xl font-semibold text-navy-900">
+                    {SECRETARY_PROFILE.name}
+                  </h3>
+                  <p className="text-skyaccent-700 font-medium mt-1">{SECRETARY_PROFILE.role}</p>
+                </div>
+                <p className="text-slate-600 leading-relaxed">{SECRETARY_PROFILE.introduction}</p>
+                <blockquote className="border-l-4 border-skyaccent-500 bg-skyaccent-50/70 rounded-r-lg px-5 py-4 text-navy-900 italic leading-relaxed">
+                  “{SECRETARY_PROFILE.message}”
+                </blockquote>
               </div>
-              {PRESIDENT_PROFILE.bioParagraphs.map((para, idx) => (
-                <p key={idx} className="text-slate-600 leading-relaxed">
-                  {para}
-                </p>
+            </div>
+          </div>
+
+          {/* Other Members / Office Bearers */}
+          <div id="members" className="scroll-mt-24">
+            <SectionHeader
+              eyebrow="Committee"
+              title="Other Office Bearers & Members"
+              description="Editable placeholders for association committee members. Confirmed names, photographs, and designations will be updated once provided."
+            />
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {OTHER_MEMBERS.map((member) => (
+                <div key={member.id} className="card p-6 text-center flex flex-col items-center">
+                  {member.photoUrl ? (
+                    <img
+                      src={member.photoUrl}
+                      alt={member.name}
+                      className="w-24 h-24 rounded-full object-cover object-top border border-slate-200 mb-4"
+                    />
+                  ) : (
+                    <div className="w-24 h-24 rounded-full bg-navy-50 border border-navy-100 flex items-center justify-center font-serif text-2xl font-semibold text-navy-800 mb-4">
+                      {member.initials}
+                    </div>
+                  )}
+                  <span className="badge-sample mb-2">Editable</span>
+                  <h3 className="font-serif text-base font-semibold text-navy-900">
+                    {member.name}
+                  </h3>
+                  <p className="text-xs font-medium text-skyaccent-700 mt-1">
+                    {member.designation}
+                  </p>
+                  <p className="text-xs text-slate-500 mt-2 leading-relaxed">{member.note}</p>
+                </div>
               ))}
-              <blockquote className="border-l-4 border-skyaccent-500 bg-skyaccent-50/70 rounded-r-lg px-5 py-4 text-navy-900 italic leading-relaxed">
-                “{PRESIDENT_PROFILE.message}”
-              </blockquote>
             </div>
           </div>
         </div>

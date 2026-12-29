@@ -9,6 +9,7 @@ import EventsPage from './pages/EventsPage';
 import NewsPage from './pages/NewsPage';
 import GalleryPage from './pages/GalleryPage';
 import MentorshipPage from './pages/MentorshipPage';
+import IncubationPage from './pages/IncubationPage';
 import ContactPage from './pages/ContactPage';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
@@ -21,6 +22,7 @@ import AdminNewsPage from './admin/AdminNewsPage';
 import AdminGalleryPage from './admin/AdminGalleryPage';
 import AdminQuotesPage from './admin/AdminQuotesPage';
 import AdminMessagesPage from './admin/AdminMessagesPage';
+import AdminStartupsPage from './admin/AdminStartupsPage';
 
 export default function App() {
   return (
@@ -35,6 +37,7 @@ export default function App() {
         <Route path="/news" element={<NewsPage />} />
         <Route path="/gallery" element={<GalleryPage />} />
         <Route path="/mentorship" element={<MentorshipPage />} />
+        <Route path="/incubation" element={<IncubationPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
@@ -64,6 +67,7 @@ export default function App() {
         <Route path="news" element={<AdminNewsPage />} />
         <Route path="gallery" element={<AdminGalleryPage />} />
         <Route path="quotes" element={<AdminQuotesPage />} />
+        <Route path="startups" element={<AdminStartupsPage />} />
         <Route path="messages" element={<AdminMessagesPage />} />
       </Route>
 

@@ -15,25 +15,35 @@ export async function connectDB() {
   const uri = process.env.MONGO_URI || process.env.MONGODB_URI;
 
   if (!uri) {
-    throw new Error('MONGO_URI is not defined in environment variables.');
+    throw new Error('MONGODB_URI (or MONGO_URI) is not defined in environment variables.');
   }
 
   if (uri.includes('<db_password>')) {
-    throw new Error('Replace <db_password> in MONGO_URI with your actual MongoDB Atlas password.');
+    throw new Error('Replace <db_password> in MONGODB_URI with your actual MongoDB Atlas password.');
   }
+
+  const connectOptions = {
+    serverSelectionTimeoutMS: 10000,
+    socketTimeoutMS: 45000,
+  };
 
   connectionPromise = (async () => {
     try {
-      const conn = await mongoose.connect(uri);
+      const conn = await mongoose.connect(uri, connectOptions);
       console.log(`MongoDB connected: ${conn.connection.host}`);
       return conn;
     } catch (err) {
       // Retry with public DNS if Windows / ISP refuses SRV lookup
       if (err.code === 'ECONNREFUSED' || err.message?.includes('querySrv')) {
-        dns.setServers(['8.8.8.8', '1.1.1.1']);
-        const conn = await mongoose.connect(uri);
-        console.log(`MongoDB connected: ${conn.connection.host}`);
-        return conn;
+        try {
+          dns.setServers(['8.8.8.8', '1.1.1.1']);
+          const conn = await mongoose.connect(uri, connectOptions);
+          console.log(`MongoDB connected: ${conn.connection.host}`);
+          return conn;
+        } catch (retryErr) {
+          connectionPromise = null;
+          throw retryErr;
+        }
       }
       connectionPromise = null;
       throw err;

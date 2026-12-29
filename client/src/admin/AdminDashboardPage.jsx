@@ -10,8 +10,11 @@ import {
   UserCheck,
   ArrowRight,
   Mail,
+  Download,
+  Rocket,
 } from 'lucide-react';
 import api from '../services/api';
+import { downloadAuthenticatedFile } from '../utils/downloadCsv';
 
 const TONE_MAP = {
   navy: 'bg-navy-50 text-navy-800',
@@ -25,6 +28,21 @@ export default function AdminDashboardPage() {
   const [pendingAlumni, setPendingAlumni] = useState([]);
   const [messages, setMessages] = useState([]);
   const [error, setError] = useState('');
+  const [exporting, setExporting] = useState('');
+
+  const handleExportCsv = async (type) => {
+    setError('');
+    setExporting(type);
+    try {
+      const endpoint = type === 'alumni' ? '/admin/export/alumni' : '/admin/export/students';
+      const filename = type === 'alumni' ? 'mit-alumni-records.csv' : 'mit-student-records.csv';
+      await downloadAuthenticatedFile(endpoint, filename);
+    } catch (err) {
+      setError(err.response?.data?.message || `Unable to download ${type} CSV.`);
+    } finally {
+      setExporting('');
+    }
+  };
 
   useEffect(() => {
     const loadDashboard = async () => {
@@ -52,6 +70,8 @@ export default function AdminDashboardPage() {
     { label: 'Pending Approvals', value: stats?.pendingApprovals ?? '—', icon: Clock, tone: 'amber' },
     { label: 'Total Events', value: stats?.totalEvents ?? '—', icon: CalendarDays, tone: 'navy' },
     { label: 'Upcoming Events', value: stats?.upcomingEvents ?? '—', icon: CalendarPlus, tone: 'sky' },
+    { label: 'Startup Ideas', value: stats?.totalStartups ?? '—', icon: Rocket, tone: 'sky' },
+    { label: 'Pending Startups', value: stats?.pendingStartups ?? '—', icon: Clock, tone: 'amber' },
     { label: 'Contact Messages', value: stats?.totalMessages ?? '—', icon: Mail, tone: 'navy' },
   ];
 
@@ -62,10 +82,30 @@ export default function AdminDashboardPage() {
           <h2 className="font-serif text-2xl font-semibold text-navy-900">Dashboard Overview</h2>
           <p className="text-sm text-slate-600 mt-1">Live counts from MongoDB Atlas.</p>
         </div>
-        <Link to="/admin/alumni" className="btn-primary self-start sm:self-auto">
-          Review Pending Alumni
-          <ArrowRight className="w-4 h-4" />
-        </Link>
+        <div className="flex flex-wrap gap-2.5 self-start sm:self-auto">
+          <button
+            type="button"
+            disabled={exporting === 'alumni'}
+            onClick={() => handleExportCsv('alumni')}
+            className="btn-outline"
+          >
+            <Download className="w-4 h-4" />
+            {exporting === 'alumni' ? 'Downloading...' : 'Download Alumni CSV'}
+          </button>
+          <button
+            type="button"
+            disabled={exporting === 'student'}
+            onClick={() => handleExportCsv('student')}
+            className="btn-outline"
+          >
+            <Download className="w-4 h-4" />
+            {exporting === 'student' ? 'Downloading...' : 'Download Student CSV'}
+          </button>
+          <Link to="/admin/alumni" className="btn-primary">
+            Review Pending Alumni
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
       </div>
 
       {error && (

@@ -7,6 +7,7 @@ import Quote from '../models/Quote.js';
 import Contact from '../models/Contact.js';
 import EventRegistration from '../models/EventRegistration.js';
 import MentorshipRequest from '../models/MentorshipRequest.js';
+import Startup from '../models/Startup.js';
 
 function isValidId(id) {
   return mongoose.Types.ObjectId.isValid(id);
@@ -14,6 +15,50 @@ function isValidId(id) {
 
 function escapeRegex(text) {
   return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function escapeCsvCell(value) {
+  if (value === null || value === undefined) return '';
+  let str;
+  if (value instanceof Date) {
+    str = value.toISOString();
+  } else if (Array.isArray(value)) {
+    str = value.join('; ');
+  } else if (typeof value === 'object') {
+    str = value.toString ? value.toString() : JSON.stringify(value);
+  } else {
+    str = String(value);
+  }
+  // Guard against spreadsheet formula injection while keeping normal +91 phone numbers readable
+  if (/^[=@\t\r]/.test(str) || (/^[+-]/.test(str) && !/^[+-]?\d[\d\s()-]*$/.test(str))) {
+    str = `'${str}`;
+  }
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+function buildCsvFromRecords(records, preferredOrder) {
+  const excludedKeys = new Set(['password', '__v']);
+  const extraKeys = new Set();
+
+  for (const doc of records) {
+    for (const key of Object.keys(doc)) {
+      if (!excludedKeys.has(key) && !preferredOrder.includes(key)) {
+        extraKeys.add(key);
+      }
+    }
+  }
+
+  const columns = [...preferredOrder, ...Array.from(extraKeys)];
+  const headerLine = columns.map(escapeCsvCell).join(',');
+  const dataLines = records.map((doc) =>
+    columns.map((col) => escapeCsvCell(doc[col])).join(',')
+  );
+
+  // Prefix UTF-8 BOM so Microsoft Excel opens characters cleanly
+  return `\uFEFF${[headerLine, ...dataLines].join('\r\n')}`;
 }
 
 // 1. Dashboard Stats
@@ -29,6 +74,8 @@ export async function getDashboardStats(req, res, next) {
       totalEvents,
       upcomingEvents,
       totalMessages,
+      totalStartups,
+      pendingStartups,
     ] = await Promise.all([
       User.countDocuments(),
       User.countDocuments({ role: 'alumni' }),
@@ -38,6 +85,8 @@ export async function getDashboardStats(req, res, next) {
       Event.countDocuments(),
       Event.countDocuments({ date: { $gte: now } }),
       Contact.countDocuments(),
+      Startup.countDocuments(),
+      Startup.countDocuments({ isApproved: false }),
     ]);
 
     res.json({
@@ -51,6 +100,8 @@ export async function getDashboardStats(req, res, next) {
         totalEvents,
         upcomingEvents,
         totalMessages,
+        totalStartups,
+        pendingStartups,
       },
     });
   } catch (err) {
@@ -329,6 +380,76 @@ export async function deleteContact(req, res, next) {
       return res.status(404).json({ success: false, message: 'Message not found.' });
     }
     res.json({ success: true, message: 'Message deleted.' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// 8. Admin-Only CSV Exports (existing alumni & student records)
+export async function exportAlumniCsv(req, res, next) {
+  try {
+    const records = await User.find({ role: 'alumni' })
+      .select('-password')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const preferredOrder = [
+      '_id',
+      'name',
+      'email',
+      'role',
+      'department',
+      'graduationYear',
+      'location',
+      'occupation',
+      'designation',
+      'company',
+      'linkedin',
+      'bio',
+      'isVerified',
+      'isMentor',
+      'profileImage',
+      'createdAt',
+      'updatedAt',
+    ];
+
+    const csv = buildCsvFromRecords(records, preferredOrder);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="mit-alumni-records.csv"');
+    res.send(csv);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function exportStudentsCsv(req, res, next) {
+  try {
+    const records = await User.find({ role: 'student' })
+      .select('-password')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const preferredOrder = [
+      '_id',
+      'name',
+      'email',
+      'role',
+      'department',
+      'currentCourse',
+      'currentYear',
+      'location',
+      'linkedin',
+      'bio',
+      'isVerified',
+      'profileImage',
+      'createdAt',
+      'updatedAt',
+    ];
+
+    const csv = buildCsvFromRecords(records, preferredOrder);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="mit-student-records.csv"');
+    res.send(csv);
   } catch (err) {
     next(err);
   }

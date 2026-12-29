@@ -8,6 +8,7 @@ import {
   Handshake,
   Quote,
   Play,
+  Rocket,
   X,
 } from 'lucide-react';
 import SectionHeader from '../components/SectionHeader';
@@ -516,6 +517,36 @@ export default function HomePage() {
                 alt="MIT Indore students and hospitality team at Alumni Meet 2026"
                 className="w-full h-full object-cover object-top"
               />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 11. Incubation & Startups Intro */}
+      <section className="py-14 sm:py-16 bg-white border-t border-slate-100">
+        <div className="container-page">
+          <div className="card p-7 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 bg-gradient-to-r from-skyaccent-50/70 via-white to-slate-50">
+            <div className="space-y-2.5 max-w-2xl">
+              <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-skyaccent-700">
+                <Rocket className="w-4 h-4" />
+                Innovation Hub
+              </p>
+              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-navy-900">
+                Incubation & Startups
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                Have a startup idea? Students can submit their projects, track progress stages, and
+                connect with alumni for mentorship, guidance, pitch deck reviews, and support.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3 shrink-0">
+              <Link to="/incubation" className="btn-primary">
+                Explore Startups
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link to="/about#leadership" className="btn-outline">
+                President’s Message
+              </Link>
             </div>
           </div>
         </div>

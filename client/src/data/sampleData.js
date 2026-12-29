@@ -35,6 +35,7 @@ export const LOCAL_IMAGE_ASSETS = [
 export const GRADUATION_YEARS = Array.from({ length: 19 }, (_, idx) => String(2026 - idx));
 
 export const PRESIDENT_PROFILE = {
+  // Editable placeholder — update name, photoUrl, and message when confirmed
   name: 'Rahul Gupta',
   role: 'President, MIT Alumni Association',
   location: 'Indore, Madhya Pradesh',
@@ -48,6 +49,55 @@ export const PRESIDENT_PROFILE = {
   message:
     'Our alumni community is one of the strongest pillars of Malwa Institute of Technology. Together, we can mentor current students, share real-world industry perspectives, and build lasting connections that uplift every batch.',
 };
+
+// Editable placeholder — replace with confirmed Secretary details when provided
+export const SECRETARY_PROFILE = {
+  name: 'Secretary Name (To Be Confirmed)',
+  initials: 'SC',
+  role: 'Secretary, MIT Alumni Association',
+  photoUrl: null, // Example: '/assets/leadership/secretary.jpg'
+  isDraft: true,
+  introduction:
+    'Placeholder introduction for the Secretary of the MIT Alumni Association. Confirmed biography and background details will be updated here once finalized.',
+  message:
+    'Placeholder message from the Secretary highlighting coordination between alumni chapters, student initiatives, association events, and community outreach.',
+};
+
+// Editable placeholders — add or update confirmed office bearers here
+export const OTHER_MEMBERS = [
+  {
+    id: 'member-1',
+    name: 'Vice President Name (To Be Confirmed)',
+    initials: 'VP',
+    designation: 'Vice President, MIT Alumni Association',
+    photoUrl: null,
+    note: 'Editable placeholder — details to be updated once confirmed.',
+  },
+  {
+    id: 'member-2',
+    name: 'Treasurer Name (To Be Confirmed)',
+    initials: 'TR',
+    designation: 'Treasurer, MIT Alumni Association',
+    photoUrl: null,
+    note: 'Editable placeholder — details to be updated once confirmed.',
+  },
+  {
+    id: 'member-3',
+    name: 'Joint Secretary Name (To Be Confirmed)',
+    initials: 'JS',
+    designation: 'Joint Secretary, MIT Alumni Association',
+    photoUrl: null,
+    note: 'Editable placeholder — details to be updated once confirmed.',
+  },
+  {
+    id: 'member-4',
+    name: 'Executive Member Name (To Be Confirmed)',
+    initials: 'EM',
+    designation: 'Executive Committee Member',
+    photoUrl: null,
+    note: 'Editable placeholder — details to be updated once confirmed.',
+  },
+];
 
 export const SAMPLE_STATS = [
   { id: 'alumni', label: 'Registered Alumni', value: '—', note: 'Live count from MongoDB', isSample: true },
@@ -306,16 +356,16 @@ export const ASSOCIATION_OBJECTIVES = [
     description: 'Foster enduring fellowship between graduates across batches and disciplines of Malwa Institute of Technology, Indore.',
   },
   {
-    title: 'Student Mentorship',
-    description: 'Connect current students with experienced alumni for academic clarity, career guidance, and skill development.',
+    title: 'Student Mentorship & Career Guidance',
+    description: 'Connect current students with experienced alumni for career guidance, mentorship, academic clarity, and professional growth.',
   },
   {
     title: 'Entrepreneurship & Innovation',
-    description: 'Encourage startup thinking, industry awareness, and collaborative initiatives inspired by alumni leaders.',
+    description: 'Support student startup ideas, innovation, industry awareness, and collaborative initiatives inspired by alumni leaders.',
   },
   {
-    title: 'Verified Alumni Network',
-    description: 'Maintain a trusted, admin-verified directory that respects member privacy while enabling meaningful professional connections.',
+    title: 'Professional Networking',
+    description: 'Maintain a trusted, admin-verified directory that respects member privacy while enabling meaningful professional networking.',
   },
   {
     title: 'Campus Reunions & Events',

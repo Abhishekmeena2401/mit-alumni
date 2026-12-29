@@ -2,15 +2,17 @@ import { useState, useEffect } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X, ShieldCheck, UserCircle2, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { SITE_LOGO_PATH, SITE_LOGO_ALT } from '../data/siteConfig';
 
 const NAV_LINKS = [
   { label: 'Home', to: '/' },
-  { label: 'About', to: '/about' },
+  { label: 'About Us', to: '/about' },
   { label: 'Alumni', to: '/alumni' },
   { label: 'Events', to: '/events' },
   { label: 'News', to: '/news' },
   { label: 'Gallery', to: '/gallery' },
   { label: 'Mentorship', to: '/mentorship' },
+  { label: 'Incubation & Startups', to: '/incubation' },
   { label: 'Contact', to: '/contact' },
 ];
 
@@ -64,8 +66,8 @@ export default function Navbar() {
       <nav className="container-page flex items-center justify-between h-16 md:h-20 gap-4">
         <Link to="/" className="flex items-center gap-3 shrink-0 group">
           <img
-            src="/assets/logo/mit-logo.png"
-            alt="Malwa Institute of Technology Logo"
+            src={SITE_LOGO_PATH}
+            alt={SITE_LOGO_ALT}
             className="h-10 md:h-12 w-auto object-contain"
           />
           <div className="hidden sm:block leading-tight border-l border-slate-200 pl-3">
@@ -79,14 +81,14 @@ export default function Navbar() {
         </Link>
 
         {/* Desktop links */}
-        <div className="hidden xl:flex items-center gap-1">
+        <div className="hidden xl:flex items-center gap-0.5">
           {NAV_LINKS.map((link) => (
             <NavLink
               key={link.to}
               to={link.to}
               end={link.to === '/'}
               className={({ isActive }) =>
-                `px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                `px-2.5 py-2 rounded-md text-[13px] font-medium whitespace-nowrap transition-colors ${
                   isActive
                     ? 'text-skyaccent-700 bg-skyaccent-50'
                     : 'text-slate-700 hover:text-navy-900 hover:bg-slate-50'

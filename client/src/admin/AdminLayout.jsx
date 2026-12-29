@@ -13,13 +13,16 @@ import {
   Menu,
   X,
   ArrowLeft,
+  Rocket,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { SITE_LOGO_PATH } from '../data/siteConfig';
 
 const ADMIN_LINKS = [
   { label: 'Dashboard', to: '/admin', icon: LayoutDashboard, end: true },
   { label: 'Alumni Management', to: '/admin/alumni', icon: Users },
   { label: 'Student Management', to: '/admin/students', icon: GraduationCap },
+  { label: 'Incubation & Startups', to: '/admin/startups', icon: Rocket },
   { label: 'Events Management', to: '/admin/events', icon: CalendarDays },
   { label: 'News Management', to: '/admin/news', icon: Newspaper },
   { label: 'Gallery Management', to: '/admin/gallery', icon: Images },
@@ -54,7 +57,7 @@ export default function AdminLayout() {
         <div className="h-16 px-5 flex items-center justify-between border-b border-navy-800">
           <Link to="/admin" className="flex items-center gap-2.5">
             <div className="bg-white rounded p-1">
-              <img src="/assets/logo/mit-logo.png" alt="MIT" className="h-6 w-auto object-contain" />
+              <img src={SITE_LOGO_PATH} alt="MIT" className="h-6 w-auto object-contain" />
             </div>
             <div className="leading-tight">
               <p className="font-serif text-sm font-semibold text-white">Admin Portal</p>

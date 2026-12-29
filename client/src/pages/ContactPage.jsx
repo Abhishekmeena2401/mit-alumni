@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { MapPin, Mail, Phone, Send, CheckCircle2, AlertCircle } from 'lucide-react';
 import api from '../services/api';
+import { CONTACT_INFO } from '../data/siteConfig';
 
 export default function ContactPage() {
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
@@ -71,9 +72,14 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <p className="font-semibold text-navy-900">Address</p>
-                  <p className="mt-0.5 leading-relaxed">
-                    Malwa Institute of Technology, Napania, Dewas Naka Road, Indore, Madhya Pradesh
-                  </p>
+                  <a
+                    href={CONTACT_INFO.mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-0.5 block leading-relaxed hover:text-skyaccent-700 transition-colors"
+                  >
+                    {CONTACT_INFO.address}
+                  </a>
                 </div>
               </div>
               <div className="flex items-start gap-3">
@@ -82,16 +88,39 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <p className="font-semibold text-navy-900">Email</p>
-                  <p className="mt-0.5">alumni@mitindore.in</p>
+                  <a
+                    href={`mailto:${CONTACT_INFO.email}`}
+                    className="mt-0.5 block hover:text-skyaccent-700 transition-colors"
+                  >
+                    {CONTACT_INFO.email}
+                  </a>
                 </div>
               </div>
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-lg bg-navy-50 text-navy-800 flex items-center justify-center shrink-0">
                   <Phone className="w-5 h-5" />
                 </div>
-                <div>
-                  <p className="font-semibold text-navy-900">Phone</p>
-                  <p className="mt-0.5">+91 (0731) MIT Indore</p>
+                <div className="space-y-1">
+                  <p className="font-semibold text-navy-900">Mobile</p>
+                  {CONTACT_INFO.mobileNumbers.map((item) => (
+                    <a
+                      key={item.href}
+                      href={item.href}
+                      className="block hover:text-skyaccent-700 transition-colors"
+                    >
+                      {item.display}
+                    </a>
+                  ))}
+                  <p className="font-semibold text-navy-900 pt-2">Telephone</p>
+                  {CONTACT_INFO.telephoneNumbers.map((item) => (
+                    <a
+                      key={item.display}
+                      href={item.href}
+                      className="block hover:text-skyaccent-700 transition-colors"
+                    >
+                      {item.display}
+                    </a>
+                  ))}
                 </div>
               </div>
             </div>

@@ -8,6 +8,7 @@ import {
   Handshake,
   Linkedin,
   Lock,
+  MapPin,
   UserRound,
 } from 'lucide-react';
 import api from '../services/api';
@@ -125,12 +126,30 @@ export default function AlumniProfilePage() {
               <div className="rounded-lg bg-slate-50 border border-slate-200 p-4 flex items-center gap-3">
                 <Briefcase className="w-5 h-5 text-skyaccent-600 shrink-0" />
                 <div>
-                  <p className="text-xs text-slate-500">Designation</p>
+                  <p className="text-xs text-slate-500">Job Title / Designation</p>
                   <p className="text-sm font-semibold text-navy-900">
                     {alumnus.designation || 'Not specified'}
                   </p>
                 </div>
               </div>
+              {alumnus.occupation && (
+                <div className="rounded-lg bg-slate-50 border border-slate-200 p-4 flex items-center gap-3">
+                  <Briefcase className="w-5 h-5 text-skyaccent-600 shrink-0" />
+                  <div>
+                    <p className="text-xs text-slate-500">Occupation</p>
+                    <p className="text-sm font-semibold text-navy-900">{alumnus.occupation}</p>
+                  </div>
+                </div>
+              )}
+              {alumnus.location && (
+                <div className="rounded-lg bg-slate-50 border border-slate-200 p-4 flex items-center gap-3">
+                  <MapPin className="w-5 h-5 text-skyaccent-600 shrink-0" />
+                  <div>
+                    <p className="text-xs text-slate-500">Location</p>
+                    <p className="text-sm font-semibold text-navy-900">{alumnus.location}</p>
+                  </div>
+                </div>
+              )}
               <div className="rounded-lg bg-slate-50 border border-slate-200 p-4 flex items-center gap-3">
                 <Linkedin className="w-5 h-5 text-skyaccent-600 shrink-0" />
                 <div>

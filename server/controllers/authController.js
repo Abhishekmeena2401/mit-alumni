@@ -4,6 +4,11 @@ import User from '../models/User.js';
 
 // Helper: create a JWT token valid for 7 days
 function generateToken(userId) {
+  if (!process.env.JWT_SECRET) {
+    const err = new Error('Server configuration error: JWT_SECRET is not set.');
+    err.statusCode = 500;
+    throw err;
+  }
   return jwt.sign({ id: userId }, process.env.JWT_SECRET, {
     expiresIn: '7d',
   });

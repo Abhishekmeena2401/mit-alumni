@@ -8,7 +8,7 @@ import Contact from '../models/Contact.js';
 
 // Public-safe projection: never expose password hashes or private emails
 const PUBLIC_ALUMNI_FIELDS =
-  'name profileImage department graduationYear company designation linkedin bio isMentor createdAt';
+  'name profileImage department graduationYear location occupation company designation linkedin bio isMentor createdAt';
 
 function escapeRegex(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
