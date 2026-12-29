@@ -1,5 +1,16 @@
 import mongoose from 'mongoose';
 
+export const ACCOUNT_STATUSES = ['Pending', 'Verified', 'Rejected', 'Suspended'];
+
+export const OCCUPATION_OPTIONS = [
+  'Student',
+  'Working Professional',
+  'Business Owner',
+  'Entrepreneur',
+  'Freelancer',
+  'Other',
+];
+
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -28,9 +39,43 @@ const userSchema = new mongoose.Schema(
       default: 'student',
       required: true,
     },
+    accountStatus: {
+      type: String,
+      enum: ACCOUNT_STATUSES,
+      default: 'Pending',
+    },
+    isVerified: {
+      type: Boolean,
+      default: false,
+    },
     profileImage: {
       type: String,
       trim: true,
+      default: '',
+    },
+    phone: {
+      type: String,
+      trim: true,
+      maxlength: 30,
+      default: '',
+    },
+    officialCollegePhone: {
+      type: String,
+      trim: true,
+      maxlength: 30,
+      default: '',
+    },
+    officialCollegeEmail: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      maxlength: 180,
+      default: '',
+    },
+    location: {
+      type: String,
+      trim: true,
+      maxlength: 120,
       default: '',
     },
     department: {
@@ -56,7 +101,19 @@ const userSchema = new mongoose.Schema(
       maxlength: 40,
       default: '',
     },
+    occupation: {
+      type: String,
+      trim: true,
+      maxlength: 120,
+      default: '',
+    },
     company: {
+      type: String,
+      trim: true,
+      maxlength: 140,
+      default: '',
+    },
+    businessName: {
       type: String,
       trim: true,
       maxlength: 140,
@@ -80,13 +137,22 @@ const userSchema = new mongoose.Schema(
       maxlength: 1500,
       default: '',
     },
-    isVerified: {
-      type: Boolean,
-      default: false,
-    },
     isMentor: {
       type: Boolean,
       default: false,
+    },
+    // Directory visibility & consent settings
+    showPhoneInDirectory: {
+      type: Boolean,
+      default: true,
+    },
+    showEmailInDirectory: {
+      type: Boolean,
+      default: true,
+    },
+    showOfficialContactToAlumni: {
+      type: Boolean,
+      default: true,
     },
   },
   {
@@ -94,8 +160,27 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-userSchema.index({ role: 1, isVerified: 1, department: 1, graduationYear: 1 });
-userSchema.index({ name: 'text', company: 'text', designation: 'text' });
+// Helper to keep legacy `isVerified` and `accountStatus` in sync cleanly
+userSchema.pre('save', function syncVerification(next) {
+  if (this.isModified('accountStatus')) {
+    this.isVerified = this.accountStatus === 'Verified';
+  } else if (this.isModified('isVerified') && !this.isModified('accountStatus')) {
+    this.accountStatus = this.isVerified ? 'Verified' : this.accountStatus === 'Verified' ? 'Pending' : this.accountStatus || 'Pending';
+  }
+  next();
+});
+
+userSchema.index({ role: 1, accountStatus: 1, isVerified: 1, department: 1, graduationYear: 1 });
+userSchema.index({ location: 1, occupation: 1, company: 1, businessName: 1 });
+userSchema.index({ name: 'text', company: 'text', businessName: 'text', designation: 'text', location: 'text', occupation: 'text' });
+
+export function getEffectiveStatus(user) {
+  if (!user) return 'Pending';
+  if (user.accountStatus && ACCOUNT_STATUSES.includes(user.accountStatus)) {
+    return user.accountStatus;
+  }
+  return user.isVerified ? 'Verified' : 'Pending';
+}
 
 const User = mongoose.model('User', userSchema);
 export default User;

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import api from '../services/api';
+import api, { clearAccessToken, setAccessToken } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -7,50 +7,72 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const checkAuth = async () => {
-    const token = localStorage.getItem('token');
-    if (!token) {
-      setUser(null);
-      setLoading(false);
-      return;
-    }
-
+  const restoreSession = async () => {
     try {
-      const res = await api.get('/auth/me');
-      setUser(res.data.user);
-    } catch (err) {
-      // Only clear saved token when the server explicitly rejects auth (401)
-      if (err.response?.status === 401) {
+      // Remove any legacy localStorage token from previous versions
+      try {
         localStorage.removeItem('token');
+      } catch {
+        // ignore storage errors
+      }
+      // Restore session via HTTP-only refresh cookie
+      const res = await api.post('/auth/refresh');
+      const token = res.data?.accessToken || res.data?.token;
+      if (token) {
+        setAccessToken(token);
+        setUser(res.data.user);
+      } else {
+        clearAccessToken();
         setUser(null);
       }
+    } catch {
+      clearAccessToken();
+      setUser(null);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    checkAuth();
+    restoreSession();
   }, []);
 
   const login = async (credentials) => {
     const res = await api.post('/auth/login', credentials);
-    localStorage.setItem('token', res.data.token);
+    setAccessToken(res.data.accessToken || res.data.token);
     setUser(res.data.user);
     return res.data;
   };
 
   const signup = async (formData) => {
     const res = await api.post('/auth/signup', formData);
-    localStorage.setItem('token', res.data.token);
+    setAccessToken(res.data.accessToken || res.data.token);
     setUser(res.data.user);
     return res.data;
   };
 
-  const logout = () => {
-    localStorage.removeItem('token');
-    setUser(null);
+  const logout = async () => {
+    try {
+      await api.post('/auth/logout');
+    } catch {
+      // Clear local state regardless of network error
+    } finally {
+      clearAccessToken();
+      setUser(null);
+    }
   };
+
+  const logoutAll = async () => {
+    try {
+      await api.post('/auth/logout-all');
+    } finally {
+      clearAccessToken();
+      setUser(null);
+    }
+  };
+
+  const effectiveStatus =
+    user?.accountStatus || (user?.isVerified ? 'Verified' : 'Pending');
 
   const value = {
     user,
@@ -58,9 +80,12 @@ export function AuthProvider({ children }) {
     loading,
     isAuthenticated: Boolean(user),
     isAdmin: user?.role === 'admin',
+    isVerifiedAlumni: user?.role === 'alumni' && effectiveStatus === 'Verified',
+    accountStatus: effectiveStatus,
     login,
     signup,
     logout,
+    logoutAll,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   getApprovedStartups,
+  getStartupById,
   getPitchDeck,
   getMyStartups,
   createStartup,
@@ -21,8 +22,9 @@ router.get('/mine', protect, getMyStartups);
 router.get('/my-support-requests', protect, getMySupportRequests);
 router.post('/', protect, createStartup);
 
-// Pitch deck download (public for approved, owner/admin for pending)
+// Pitch deck download & startup detail (public for approved, owner/admin for pending)
 router.get('/:id/pitch-deck', getPitchDeck);
+router.get('/:id', getStartupById);
 
 // Owner/admin update & support view, alumni support submit
 router.put('/:id', protect, updateStartup);

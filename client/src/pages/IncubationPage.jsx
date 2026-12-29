@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Rocket,
   PlusCircle,
@@ -92,6 +92,7 @@ function StageBadge({ stage }) {
 }
 
 export default function IncubationPage() {
+  const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
   const [activeTab, setActiveTab] = useState('ideas');
 
@@ -340,7 +341,7 @@ export default function IncubationPage() {
   return (
     <div className="bg-slate-50 min-h-[calc(100vh-12rem)]">
       {/* Page Banner */}
-      <section className="bg-navy-900 text-white py-12 sm:py-16 border-b border-navy-800">
+      <section className="page-banner">
         <div className="container-page space-y-4">
           <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-skyaccent-300">
             <Rocket className="w-4 h-4" />
@@ -437,20 +438,32 @@ export default function IncubationPage() {
             ) : filteredStartups.length > 0 ? (
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filteredStartups.map((startup) => (
-                  <article key={startup._id} className="card card-hover p-6 flex flex-col h-full">
+                  <article
+                    key={startup._id}
+                    role="link"
+                    tabIndex={0}
+                    onClick={() => navigate(`/incubation/${startup._id}`)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        navigate(`/incubation/${startup._id}`);
+                      }
+                    }}
+                    className="card card-hover p-6 flex flex-col h-full cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#009688]"
+                  >
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                       <span className="badge-navy">{startup.category}</span>
                       <StageBadge stage={startup.stage} />
                     </div>
 
-                    <h2 className="font-serif text-lg font-semibold text-navy-900">
+                    <h2 className="font-display text-lg font-bold text-[#2C3E50]">
                       {startup.projectName}
                     </h2>
                     <p className="text-xs text-slate-500 mt-1">
-                      Founder: <span className="font-medium text-slate-700">{startup.founderName}</span>
+                      Founder: <span className="font-semibold text-[#2C3E50]">{startup.founderName}</span>
                     </p>
 
-                    <p className="text-sm text-slate-600 mt-3 leading-relaxed line-clamp-3 flex-1">
+                    <p className="text-sm text-slate-600 mt-3 leading-relaxed line-clamp-3 flex-1 font-secondary">
                       {startup.description}
                     </p>
 
@@ -469,18 +482,12 @@ export default function IncubationPage() {
                       </div>
                     )}
 
-                    <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenDetails(startup)}
-                        className="text-sm font-semibold text-navy-900 hover:text-skyaccent-700 transition-colors"
-                      >
-                        View Details {canOfferSupport ? '& Offer Support' : ''}
-                      </button>
-                      {(startup.hasPitchDeckFile || startup.pitchDeckUrl) && (
-                        <FileText className="w-4 h-4 text-skyaccent-600" title="Pitch deck available" />
-                      )}
-                    </div>
+                    {(startup.hasPitchDeckFile || startup.pitchDeckUrl) && (
+                      <div className="mt-4 pt-3 border-t border-slate-100 flex items-center gap-1.5 text-xs font-semibold text-[#008074]">
+                        <FileText className="w-4 h-4" />
+                        <span>Pitch deck attached</span>
+                      </div>
+                    )}
                   </article>
                 ))}
               </div>
@@ -594,7 +601,7 @@ export default function IncubationPage() {
                         required
                         value={form.projectName}
                         onChange={(e) => setForm({ ...form, projectName: e.target.value })}
-                        placeholder="e.g. CampusConnect"
+                        placeholder="Enter project or venture name"
                         className="input-field"
                       />
                     </div>
@@ -608,7 +615,7 @@ export default function IncubationPage() {
                         required
                         value={form.founderName}
                         onChange={(e) => setForm({ ...form, founderName: e.target.value })}
-                        placeholder="Your full name"
+                        placeholder="Primary founder's full name"
                         className="input-field"
                       />
                     </div>
@@ -761,7 +768,7 @@ export default function IncubationPage() {
                           type="url"
                           value={form.pitchDeckUrl}
                           onChange={(e) => setForm({ ...form, pitchDeckUrl: e.target.value })}
-                          placeholder="https://drive.google.com/..."
+                          placeholder="https://drive.google.com/file/d/..."
                           className="input-field"
                         />
                       </div>

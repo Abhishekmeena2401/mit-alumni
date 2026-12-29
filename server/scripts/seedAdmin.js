@@ -36,6 +36,7 @@ async function seedAdmin() {
       existing.name = name;
       existing.password = hashedPassword;
       existing.role = 'admin';
+      existing.accountStatus = 'Verified';
       existing.isVerified = true;
       await existing.save();
       console.log(`Updated existing admin account: ${email}`);
@@ -45,6 +46,7 @@ async function seedAdmin() {
         email,
         password: hashedPassword,
         role: 'admin',
+        accountStatus: 'Verified',
         isVerified: true,
         department: 'Administration',
       });

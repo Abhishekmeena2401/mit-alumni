@@ -105,9 +105,11 @@ async function getOptionalUser(req) {
     if (!authHeader || !authHeader.startsWith('Bearer ') || !process.env.JWT_SECRET) {
       return null;
     }
+    // Reuse the standard user check via Bearer token
     const token = authHeader.split(' ')[1];
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    return await User.findById(decoded.id).select('_id role').lean();
+    if (decoded.type && decoded.type !== 'access') return null;
+    return await User.findById(decoded.id).select('_id role accountStatus isVerified').lean();
   } catch {
     return null;
   }
@@ -138,6 +140,41 @@ export async function getApprovedStartups(req, res, next) {
     res.json({
       success: true,
       data: startups.map(formatStartupSummary),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// PUBLIC (approved) / OWNER / ADMIN: GET /api/startups/:id
+export async function getStartupById(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (!isValidId(id)) {
+      return res.status(400).json({ success: false, message: 'Invalid startup ID.' });
+    }
+
+    const startup = await Startup.findById(id)
+      .populate('submittedBy', 'name department currentCourse currentYear')
+      .lean();
+
+    if (!startup) {
+      return res.status(404).json({ success: false, message: 'Startup not found.' });
+    }
+
+    if (!startup.isApproved) {
+      const user = await getOptionalUser(req);
+      const ownerId = startup.submittedBy?._id || startup.submittedBy;
+      const isOwner = user && String(user._id) === String(ownerId);
+      const isAdmin = user && user.role === 'admin';
+      if (!isOwner && !isAdmin) {
+        return res.status(404).json({ success: false, message: 'Startup not found.' });
+      }
+    }
+
+    res.json({
+      success: true,
+      data: formatStartupSummary(startup),
     });
   } catch (err) {
     next(err);
@@ -209,7 +246,7 @@ export async function getMyStartups(req, res, next) {
   }
 }
 
-// PROTECTED: POST /api/startups (students submit ideas; admins can also test/submit)
+// PROTECTED: POST: /api/startups (students submit ideas; admins can also test/submit)
 export async function createStartup(req, res, next) {
   try {
     if (req.user.role !== 'student' && req.user.role !== 'admin') {

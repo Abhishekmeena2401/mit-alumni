@@ -7,9 +7,17 @@ import {
   CalendarDays,
   Handshake,
   Quote,
-  Play,
   Rocket,
+  Briefcase,
+  Award,
   X,
+  Globe,
+  Linkedin,
+  Twitter,
+  Instagram,
+  Facebook,
+  Sparkles,
+  CheckCircle2,
 } from 'lucide-react';
 import SectionHeader from '../components/SectionHeader';
 import PresidentPortrait from '../components/PresidentPortrait';
@@ -25,10 +33,20 @@ import {
   SAMPLE_NEWS,
   SAMPLE_EVENTS,
   GALLERY_ITEMS,
+  HOMEPAGE_SWITCHING_PHOTOS,
 } from '../data/sampleData';
+import { SITE_BRAND } from '../data/siteConfig';
+
+const PRESIDENT_SOCIAL_ICONS = [
+  { key: 'linkedin', label: 'LinkedIn', Icon: Linkedin },
+  { key: 'twitter', label: 'Twitter / X', Icon: Twitter },
+  { key: 'instagram', label: 'Instagram', Icon: Instagram },
+  { key: 'facebook', label: 'Facebook', Icon: Facebook },
+  { key: 'website', label: 'Personal Website', Icon: Globe },
+];
 
 export default function HomePage() {
-  const [videoOpen, setVideoOpen] = useState(false);
+  const [photoSetIdx, setPhotoSetIdx] = useState(0);
   const [lightboxIndex, setLightboxIndex] = useState(null);
   const [eventMessage, setEventMessage] = useState('');
 
@@ -37,10 +55,18 @@ export default function HomePage() {
   const [news, setNews] = useState(SAMPLE_NEWS);
   const [events, setEvents] = useState([SAMPLE_EVENTS[0], SAMPLE_EVENTS[2], SAMPLE_EVENTS[3]]);
   const [featuredAlumni, setFeaturedAlumni] = useState([]);
+  const [achievers, setAchievers] = useState([]);
   const [gallery, setGallery] = useState(GALLERY_ITEMS.slice(0, 6));
 
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setPhotoSetIdx((prev) => (prev + 1) % 3);
+    }, 4500);
+    return () => clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     const loadHomeData = async () => {
@@ -51,9 +77,10 @@ export default function HomePage() {
         api.get('/events'),
         api.get('/alumni', { params: { limit: 3 } }),
         api.get('/gallery'),
+        api.get('/achievers'),
       ]);
 
-      const [statsRes, quotesRes, newsRes, eventsRes, alumniRes, galleryRes] = results;
+      const [statsRes, quotesRes, newsRes, eventsRes, alumniRes, galleryRes, achieversRes] = results;
 
       if (statsRes.status === 'fulfilled') setStats(statsRes.value.data.data);
 
@@ -63,7 +90,7 @@ export default function HomePage() {
 
       if (newsRes.status === 'fulfilled' && newsRes.value.data.data?.length > 0) {
         setNews(
-          newsRes.value.data.data.slice(0, 3).map((n) => ({
+          newsRes.value.data.data.slice(0, 6).map((n) => ({
             ...n,
             id: n._id,
             excerpt: n.description,
@@ -112,6 +139,10 @@ export default function HomePage() {
         }));
         setGallery(dbItems);
       }
+
+      if (achieversRes.status === 'fulfilled' && achieversRes.value.data.data?.length > 0) {
+        setAchievers(achieversRes.value.data.data.slice(0, 3));
+      }
     };
 
     loadHomeData();
@@ -134,168 +165,329 @@ export default function HomePage() {
     }
   };
 
+  const activePhotos = [
+    HOMEPAGE_SWITCHING_PHOTOS[(photoSetIdx * 3) % HOMEPAGE_SWITCHING_PHOTOS.length],
+    HOMEPAGE_SWITCHING_PHOTOS[(photoSetIdx * 3 + 1) % HOMEPAGE_SWITCHING_PHOTOS.length],
+    HOMEPAGE_SWITCHING_PHOTOS[(photoSetIdx * 3 + 2) % HOMEPAGE_SWITCHING_PHOTOS.length],
+  ];
+
   const statCards = [
+    { label: 'Verified Alumni', value: stats ? stats.verifiedAlumni : '—', icon: Users },
+    { label: 'Registered Students', value: stats ? stats.totalStudents : '—', icon: GraduationCap },
+    { label: 'Jobs & Internships', value: stats ? stats.activeJobs ?? 0 : '—', icon: Briefcase },
+    { label: 'Events & Reunions', value: stats ? stats.totalEvents : '—', icon: CalendarDays },
+  ];
+
+  const coreModules = [
     {
-      label: 'Verified Alumni',
-      value: stats ? stats.verifiedAlumni : '—',
+      title: 'Alumni Directory',
+      description:
+        'Find verified MIT Indore graduates using one unified search across name, batch, city, occupation, company, business, and contact info.',
+      to: '/alumni',
+      cta: 'Search Alumni',
       icon: Users,
+      gradient: 'from-[#2C3E50] to-[#35485b]',
     },
     {
-      label: 'Registered Students',
-      value: stats ? stats.totalStudents : '—',
-      icon: GraduationCap,
+      title: 'Incubation & Startups',
+      description:
+        'Student founders pitch innovative ideas, track milestones, upload pitch decks, and connect directly with alumni mentors and supporters.',
+      to: '/incubation',
+      cta: 'Explore Startups',
+      icon: Rocket,
+      gradient: 'from-[#009688] to-[#007c70]',
     },
     {
-      label: 'Events & Reunions',
-      value: stats ? stats.totalEvents : '—',
-      icon: CalendarDays,
-    },
-    {
-      label: 'Active Mentors',
-      value: stats ? stats.activeMentors : '—',
-      icon: Handshake,
+      title: 'Jobs & Referrals',
+      description:
+        'Discover full-time roles, internships, and part-time openings posted by verified MITRA alumni—apply directly or request a referral.',
+      to: '/jobs',
+      cta: 'Browse Jobs',
+      icon: Briefcase,
+      gradient: 'from-[#FF6600] to-[#e65c00]',
     },
   ];
 
-  return (
-    <div className="bg-white">
-      {/* 1. Hero */}
-      <section className="relative overflow-hidden bg-navy-950 text-white">
-        <img
-          src="/assets/hero/campus-main.webp"
-          alt="Malwa Institute of Technology Indore Main Campus"
-          className="absolute inset-0 w-full h-full object-cover object-center opacity-35"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-navy-950/92 via-navy-900/80 to-navy-900/45" />
+  const presidentSocials = PRESIDENT_SOCIAL_ICONS.filter(
+    ({ key }) => Boolean(PRESIDENT_PROFILE.socialLinks?.[key])
+  );
 
-        <div className="relative container-page py-20 sm:py-28 lg:py-32">
-          <div className="max-w-2xl space-y-6 animate-fade-in">
-            <div className="inline-flex items-center gap-2 rounded-full border border-skyaccent-400/40 bg-skyaccent-500/15 px-3.5 py-1.5 text-xs font-medium tracking-wide text-skyaccent-200">
-              <span>Malwa Institute of Technology · Indore</span>
+  return (
+    <div className="bg-[#f6f8fa]">
+      {/* 1. Hero — Trust Navy / FinTech Teal / Blaze Orange + Cursive Accent */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-white via-[#f3f6f8] to-[#e8f7f5] border-b border-[#2C3E50]/10 bg-soft-grid">
+        <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#009688]/10 blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-[#FF6600]/8 blur-3xl pointer-events-none" />
+
+        <div className="relative container-page py-12 sm:py-16 lg:py-20 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <div className="lg:col-span-6 space-y-6 animate-fade-in">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#009688]/30 bg-white px-4 py-1.5 text-xs font-semibold text-[#2C3E50] shadow-sm">
+              <Sparkles className="w-3.5 h-3.5 text-[#FF6600]" />
+              <span>{SITE_BRAND.institute} · {SITE_BRAND.established}</span>
             </div>
-            <h1 className="font-serif text-4xl sm:text-5xl lg:text-[3.4rem] font-semibold leading-[1.12] tracking-tight text-white">
-              Connecting Alumni.
-              <br />
-              Inspiring Futures.
-            </h1>
-            <p className="text-base sm:text-lg text-slate-200 leading-relaxed max-w-xl">
-              A dedicated platform uniting graduates, students, and industry mentors of MIT Indore
-              to foster lifelong relationships, mentorship, and professional growth.
+
+            <div className="space-y-1.5">
+              <p className="font-cursive text-3xl sm:text-4xl font-semibold text-[#009688] leading-none">
+                Connecting Forever
+              </p>
+              <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.5rem] font-extrabold leading-[1.08] tracking-tight text-[#2C3E50]">
+                Welcome to{' '}
+                <span className="text-[#FF6600]">MITRA</span>
+              </h1>
+              <p className="font-secondary text-lg sm:text-xl font-semibold text-[#2C3E50]/80">
+                {SITE_BRAND.subtitle}
+              </p>
+            </div>
+
+            <p className="font-secondary text-base text-slate-600 leading-relaxed max-w-xl">
+              Connecting graduates, students, founders, and recruiters of Malwa Institute of
+              Technology, Indore. Explore our verified alumni directory, collaborate on startups,
+              and unlock career referrals across generations.
             </p>
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Link to="/alumni" className="btn-accent px-6 py-3">
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link to="/alumni" className="btn-primary px-6 py-3">
                 Explore Alumni
                 <ArrowRight className="w-4 h-4" />
               </Link>
-              <Link to="/signup" className="btn-outline-light px-6 py-3">
-                Join the Network
+              <Link to="/jobs" className="btn-accent px-6 py-3">
+                <Briefcase className="w-4 h-4" />
+                Jobs & Referrals
               </Link>
-              <button
-                type="button"
-                onClick={() => setVideoOpen(true)}
-                className="inline-flex items-center gap-2 px-4 py-3 text-sm font-medium text-skyaccent-200 hover:text-white transition-colors"
-              >
-                <span className="w-8 h-8 rounded-full bg-white/15 border border-white/30 flex items-center justify-center">
-                  <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
-                </span>
-                Campus Video
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 2. Welcome */}
-      <section className="py-16 sm:py-20 bg-white">
-        <div className="container-page grid lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-          <div className="lg:col-span-6 space-y-5">
-            <p className="text-xs font-semibold uppercase tracking-widest text-skyaccent-600">
-              Welcome Home
-            </p>
-            <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-navy-900 leading-tight">
-              MIT Alumni Association, Indore
-            </h2>
-            <p className="text-slate-600 leading-relaxed">
-              Since Malwa Institute of Technology was established in 2004, graduates across
-              engineering disciplines have carried the spirit of MIT into diverse careers and
-              entrepreneurial ventures.
-            </p>
-            <p className="text-slate-600 leading-relaxed">
-              This portal brings together verified alumni profiles, reunion archives, association
-              announcements, event registrations, and student–alumni mentorship.
-            </p>
-            <div className="pt-2 flex flex-wrap gap-3">
-              <Link to="/about" className="btn-primary">
-                Learn About Us
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link to="/events" className="btn-outline">
-                View Reunions & Events
-              </Link>
-            </div>
-          </div>
-
-          <div className="lg:col-span-6">
-            <div className="relative rounded-2xl overflow-hidden shadow-card-hover border border-slate-200 bg-slate-100">
-              <div className="aspect-[4/3] overflow-hidden bg-slate-100">
-                <img
-                  src="/assets/gallery/reunion-group-photo.png"
-                  alt="Alumni gathered at MIT Alumni Meet 2026 Connecting Forever"
-                  className="w-full h-full object-cover object-top"
-                />
-              </div>
-              <div className="bg-white border-t border-slate-200 px-5 py-3.5 flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-sm font-semibold text-navy-900">
-                    MIT Alumni Meet 2026 — “Connecting Forever”
-                  </p>
-                  <p className="text-xs text-slate-500">Napania Campus, Indore · December 2026</p>
-                </div>
+              {!isAuthenticated && (
                 <Link
-                  to="/gallery"
-                  className="text-xs font-semibold text-skyaccent-700 hover:underline shrink-0"
+                  to="/signup"
+                  className="inline-flex items-center gap-1.5 px-4 py-3 text-sm font-semibold text-[#2C3E50] hover:text-[#009688] transition-colors"
                 >
-                  Gallery
+                  Join MITRA
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs font-semibold text-[#2C3E50]/85">
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-[#009688]" />
+                Admin-Verified Alumni
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-[#009688]" />
+                Startup Incubation Hub
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-[#FF6600]" />
+                Alumni Job Referrals
+              </span>
+            </div>
+          </div>
+
+          {/* Right: Interactive Switching Photo Grid */}
+          <div className="lg:col-span-6 space-y-3.5">
+            <div className="grid grid-cols-12 gap-3 sm:gap-4">
+              <div className="col-span-7 row-span-2 relative rounded-2xl overflow-hidden shadow-card-hover border-2 border-white bg-[#e4e9ee] aspect-[4/4.2] group">
+                <img
+                  key={activePhotos[0].src}
+                  src={activePhotos[0].src}
+                  alt={activePhotos[0].alt}
+                  className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105 animate-fade-in"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#182430]/75 via-transparent to-transparent" />
+                <div className="absolute bottom-3 left-3 right-3 text-white">
+                  <span className="inline-block rounded-full bg-[#FF6600] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">
+                    {activePhotos[0].tag}
+                  </span>
+                  <p className="text-sm font-semibold mt-1 leading-snug">
+                    {activePhotos[0].caption}
+                  </p>
+                </div>
               </div>
+
+              <div className="col-span-5 relative rounded-2xl overflow-hidden shadow-card border-2 border-white bg-[#e4e9ee] aspect-[4/3] group">
+                <img
+                  key={activePhotos[1].src}
+                  src={activePhotos[1].src}
+                  alt={activePhotos[1].alt}
+                  className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105 animate-fade-in"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#182430]/65 via-transparent to-transparent" />
+                <span className="absolute bottom-2 left-2.5 text-[11px] font-semibold text-white">
+                  {activePhotos[1].tag}
+                </span>
+              </div>
+
+              <div className="col-span-5 relative rounded-2xl overflow-hidden shadow-card border-2 border-white bg-[#e4e9ee] aspect-[4/3] group">
+                <img
+                  key={activePhotos[2].src}
+                  src={activePhotos[2].src}
+                  alt={activePhotos[2].alt}
+                  className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105 animate-fade-in"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#182430]/65 via-transparent to-transparent" />
+                <span className="absolute bottom-2 left-2.5 text-[11px] font-semibold text-white">
+                  {activePhotos[2].tag}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between px-1">
+              <div className="flex items-center gap-2">
+                {[0, 1, 2].map((idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setPhotoSetIdx(idx)}
+                    aria-label={`Show photo set ${idx + 1}`}
+                    className={`h-2 rounded-full transition-all duration-300 ${
+                      photoSetIdx === idx ? 'w-8 bg-[#FF6600]' : 'w-2 bg-[#2C3E50]/25 hover:bg-[#009688]'
+                    }`}
+                  />
+                ))}
+              </div>
+              <Link
+                to="/gallery"
+                className="text-xs font-semibold text-[#008074] hover:text-[#FF6600] inline-flex items-center gap-1 transition-colors"
+              >
+                View all campus & reunion photos
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3. President's Message */}
-      <section className="py-16 sm:py-20 bg-slate-50 border-y border-slate-200/80">
+      {/* 2. Three Main Modules Showcase */}
+      <section className="py-14 sm:py-16 bg-white border-b border-[#2C3E50]/10">
         <div className="container-page">
-          <div className="card p-6 sm:p-10 lg:p-12 grid md:grid-cols-12 gap-8 lg:gap-12 items-center">
-            <div className="md:col-span-4 flex justify-center">
+          <SectionHeader
+            eyebrow="Core Platform"
+            title="Three Pillars of MITRA"
+            description="Everything students and graduates need to stay connected, launch ventures, and advance their careers."
+            align="center"
+          />
+
+          <div className="grid md:grid-cols-3 gap-6">
+            {coreModules.map((mod) => {
+              const Icon = mod.icon;
+              return (
+                <Link
+                  key={mod.to}
+                  to={mod.to}
+                  className="group card card-hover p-7 flex flex-col h-full bg-white"
+                >
+                  <div
+                    className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${mod.gradient} text-white flex items-center justify-center shadow-sm mb-5 transition-transform group-hover:scale-105`}
+                  >
+                    <Icon className="w-6 h-6" />
+                  </div>
+                  <h3 className="font-display text-xl font-bold text-[#2C3E50] mb-2">
+                    {mod.title}
+                  </h3>
+                  <p className="font-secondary text-sm text-slate-600 leading-relaxed flex-1 mb-5">
+                    {mod.description}
+                  </p>
+                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#008074] group-hover:text-[#FF6600] transition-colors">
+                    {mod.cta}
+                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Community Stats Strip (Trust Navy -> FinTech Teal) */}
+      <section className="py-12 bg-gradient-to-r from-[#2C3E50] via-[#264b5d] to-[#009688] text-white">
+        <div className="container-page">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            {statCards.map((stat) => {
+              const Icon = stat.icon;
+              return (
+                <div
+                  key={stat.label}
+                  className="rounded-2xl bg-white/10 backdrop-blur-sm border border-white/20 p-5 sm:p-6 hover:bg-white/15 transition-colors"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-[#FF6600]/90 flex items-center justify-center mb-3 shadow-sm">
+                    <Icon className="w-5 h-5 text-white" />
+                  </div>
+                  <p className="font-display text-3xl font-extrabold text-white">{stat.value}</p>
+                  <p className="text-xs sm:text-sm font-medium text-[#c7ece8] mt-1">{stat.label}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. President's Message Section (Dr. Rahul Gupta) */}
+      <section className="py-16 sm:py-20 bg-[#f6f8fa]">
+        <div className="container-page">
+          <div className="card p-6 sm:p-10 lg:p-12 grid md:grid-cols-12 gap-8 lg:gap-12 items-center bg-white">
+            <div className="md:col-span-4 flex flex-col items-center">
               <PresidentPortrait />
+              {presidentSocials.length > 0 && (
+                <div className="flex items-center justify-center gap-2 mt-4">
+                  {presidentSocials.map(({ key, label, Icon }) => (
+                    <a
+                      key={key}
+                      href={PRESIDENT_PROFILE.socialLinks[key]}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${PRESIDENT_PROFILE.name} on ${label}`}
+                      className="w-9 h-9 rounded-xl bg-[#e8f7f5] border border-[#92dad2] text-[#00675d] flex items-center justify-center hover:bg-[#009688] hover:text-white transition-colors"
+                    >
+                      <Icon className="w-4 h-4" />
+                    </a>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="md:col-span-8 space-y-5">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <p className="text-xs font-semibold uppercase tracking-widest text-skyaccent-600">
-                  Message from the President
-                </p>
-              </div>
+              <p className="font-cursive text-2xl sm:text-3xl font-semibold text-[#009688]">
+                A Message from the President
+              </p>
 
               <div>
-                <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-navy-900">
+                <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#2C3E50]">
                   {PRESIDENT_PROFILE.name}
                 </h2>
-                <p className="text-sm font-medium text-skyaccent-700 mt-1">
+                <p className="text-sm font-semibold text-[#FF6600] mt-1">
                   {PRESIDENT_PROFILE.role}
                 </p>
               </div>
 
-              <blockquote className="border-l-4 border-skyaccent-500 bg-skyaccent-50/70 rounded-r-lg px-5 py-4 text-navy-900 italic leading-relaxed text-sm sm:text-base">
+              <blockquote className="border-l-4 border-[#009688] bg-[#e8f7f5]/60 rounded-r-xl px-5 py-4 text-[#2C3E50] italic leading-relaxed text-sm sm:text-base font-secondary">
                 “{PRESIDENT_PROFILE.message}”
               </blockquote>
 
-              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+              <p className="font-secondary text-sm sm:text-base text-slate-600 leading-relaxed">
                 {PRESIDENT_PROFILE.bioParagraphs[0]}
               </p>
 
-              <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+              <div className="grid sm:grid-cols-2 gap-4 pt-1">
+                <div className="rounded-xl bg-[#f3f5f7] border border-[#2C3E50]/10 p-4 space-y-1">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#2C3E50]">
+                    Vision for MITRA
+                  </p>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-secondary">
+                    {PRESIDENT_PROFILE.vision}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-[#e8f7f5]/60 border border-[#92dad2] p-4 space-y-1">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#00675d]">
+                    Mission
+                  </p>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-secondary">
+                    {PRESIDENT_PROFILE.mission}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <p className="font-cursive text-2xl text-[#2C3E50]">
+                  — {PRESIDENT_PROFILE.name}
+                </p>
                 <Link to="/about#leadership" className="btn-outline">
                   Read Full Profile
                   <ArrowRight className="w-4 h-4" />
@@ -306,86 +498,92 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 4. Stats */}
-      <section className="py-14 sm:py-16 bg-navy-900 text-white">
+      {/* 5. Featured Verified Alumni */}
+      <section className="py-16 sm:py-20 bg-white border-t border-[#2C3E50]/10">
         <div className="container-page">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-8">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-skyaccent-300">
-                Community Snapshot
+          <SectionHeader
+            eyebrow="Alumni Network"
+            title="Featured Verified Alumni"
+            description="Click any card to open the full alumni profile."
+            actionLabel="Open Unified Search"
+            actionTo="/alumni"
+          />
+          {featuredAlumni.length > 0 ? (
+            <div className="grid md:grid-cols-3 gap-6">
+              {featuredAlumni.map((alumnus) => (
+                <AlumniCard key={alumnus.id} alumnus={alumnus} />
+              ))}
+            </div>
+          ) : (
+            <div className="card p-10 text-center space-y-3 bg-[#f6f8fa]">
+              <p className="font-display text-lg font-bold text-[#2C3E50]">
+                Verified alumni profiles will appear here
               </p>
-              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-white mt-1">
-                Growing Together
-              </h2>
+              <p className="text-sm text-slate-500 max-w-md mx-auto">
+                Register as an alumnus and once verified by the admin, your profile will be
+                featured in the directory.
+              </p>
+              <Link to="/signup" className="btn-primary mt-2">
+                Join as Alumni
+              </Link>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 6. Alumni Achievers (when added by Admin) */}
+      {achievers.length > 0 && (
+        <section className="py-16 bg-[#f6f8fa] border-t border-[#2C3E50]/10">
+          <div className="container-page">
+            <SectionHeader
+              eyebrow="Pride of MIT Indore"
+              title="Alumni Achievers"
+              description="Celebrating outstanding graduates making an impact across industries and entrepreneurship."
+              align="center"
+            />
+            <div className="grid md:grid-cols-3 gap-6">
+              {achievers.map((item) => (
+                <article key={item._id} className="card card-hover p-6 flex flex-col gap-4">
+                  <div className="flex items-center gap-4">
+                    {item.image ? (
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        className="w-16 h-16 rounded-full object-cover border-2 border-[#009688]/30 shrink-0"
+                      />
+                    ) : (
+                      <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#2C3E50] to-[#009688] text-white flex items-center justify-center shrink-0">
+                        <Award className="w-7 h-7" />
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <h3 className="font-display text-base font-bold text-[#2C3E50] truncate">
+                        {item.name}
+                      </h3>
+                      <p className="text-xs font-semibold text-[#008074] truncate">
+                        {[item.designation, item.company].filter(Boolean).join(' · ')}
+                      </p>
+                      {(item.department || item.graduationYear) && (
+                        <p className="text-xs text-slate-500 truncate">
+                          {[item.department, item.graduationYear && `Batch ${item.graduationYear}`]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <p className="text-sm text-slate-600 leading-relaxed font-secondary">
+                    {item.achievement}
+                  </p>
+                </article>
+              ))}
             </div>
           </div>
+        </section>
+      )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {statCards.map((stat) => {
-              const Icon = stat.icon;
-              return (
-                <div
-                  key={stat.label}
-                  className="rounded-xl bg-white/5 border border-white/15 p-6 hover:bg-white/10 transition-colors"
-                >
-                  <div className="w-10 h-10 rounded-lg bg-skyaccent-500/20 text-skyaccent-300 flex items-center justify-center mb-4">
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <p className="font-serif text-3xl font-semibold text-white">{stat.value}</p>
-                  <p className="text-sm font-medium text-slate-200 mt-1">{stat.label}</p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* 5. Quotes */}
-      <section className="py-16 sm:py-20 bg-white">
-        <div className="container-page">
-          <SectionHeader
-            eyebrow="Reflections"
-            title="Words That Inspire Our Community"
-            align="center"
-          />
-
-          <div className="grid md:grid-cols-3 gap-6">
-            {quotes.map((quote) => (
-              <figure key={quote.id} className="card p-6 sm:p-7 flex flex-col justify-between bg-slate-50/60">
-                <div>
-                  <Quote className="w-7 h-7 text-skyaccent-500/70 mb-4" />
-                  <blockquote className="font-serif text-navy-900 leading-relaxed text-[15px]">
-                    “{quote.text}”
-                  </blockquote>
-                </div>
-                <figcaption className="mt-5 pt-4 border-t border-slate-200/80">
-                  <p className="text-sm font-semibold text-navy-900">{quote.author}</p>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 6. News */}
-      <section className="py-16 sm:py-20 bg-slate-50 border-t border-slate-200/80">
-        <div className="container-page">
-          <SectionHeader
-            eyebrow="Updates"
-            title="Latest News & Announcements"
-            actionLabel="All News"
-            actionTo="/news"
-          />
-          <div className="grid md:grid-cols-3 gap-6">
-            {news.map((item) => (
-              <NewsCard key={item.id} item={item} />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 7. Events */}
-      <section className="py-16 sm:py-20 bg-white border-t border-slate-100">
+      {/* 7. Events & Reunions */}
+      <section className="py-16 sm:py-20 bg-[#f6f8fa] border-t border-[#2C3E50]/10">
         <div className="container-page">
           <SectionHeader
             eyebrow="Gatherings"
@@ -395,7 +593,7 @@ export default function HomePage() {
           />
 
           {eventMessage && (
-            <div className="mb-6 rounded-lg border border-skyaccent-200 bg-skyaccent-50 px-4 py-3 text-sm text-skyaccent-900 flex items-center justify-between gap-4">
+            <div className="mb-6 rounded-xl border border-[#92dad2] bg-[#e8f7f5] px-4 py-3 text-sm text-[#00514a] flex items-center justify-between gap-4">
               <span>{eventMessage}</span>
               <button
                 type="button"
@@ -415,41 +613,39 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 8. Featured Verified Alumni */}
-      <section className="py-16 sm:py-20 bg-slate-50 border-t border-slate-200/80">
+      {/* 8. Quotes with Cursive Accent */}
+      <section className="py-16 bg-white border-t border-[#2C3E50]/10">
         <div className="container-page">
-          <SectionHeader
-            eyebrow="Alumni Network"
-            title="Featured Alumni"
-            description="Only alumni profiles approved by an administrator appear here."
-            actionLabel="Browse Directory"
-            actionTo="/alumni"
-          />
-          {featuredAlumni.length > 0 ? (
-            <div className="grid md:grid-cols-3 gap-6">
-              {featuredAlumni.map((alumnus) => (
-                <AlumniCard key={alumnus.id} alumnus={alumnus} />
-              ))}
-            </div>
-          ) : (
-            <div className="card p-10 text-center space-y-3">
-              <p className="font-serif text-lg font-semibold text-navy-900">
-                Verified alumni profiles will appear here
-              </p>
-              <p className="text-sm text-slate-500 max-w-md mx-auto">
-                Register as an alumnus and once approved by the admin, your profile will be
-                featured in the directory.
-              </p>
-              <Link to="/signup" className="btn-primary mt-2">
-                Join as Alumni
-              </Link>
-            </div>
-          )}
+          <div className="text-center max-w-2xl mx-auto mb-10 space-y-1">
+            <p className="font-cursive text-3xl text-[#FF6600]">Reflections</p>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#2C3E50]">
+              Words That Inspire Our Community
+            </h2>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-6">
+            {quotes.map((quote) => (
+              <figure
+                key={quote.id}
+                className="card p-6 sm:p-7 flex flex-col justify-between bg-[#f6f8fa]"
+              >
+                <div>
+                  <Quote className="w-7 h-7 text-[#009688] mb-4" />
+                  <blockquote className="font-secondary text-[#2C3E50] leading-relaxed text-[15px] italic">
+                    “{quote.text}”
+                  </blockquote>
+                </div>
+                <figcaption className="mt-5 pt-4 border-t border-[#2C3E50]/10">
+                  <p className="text-sm font-semibold text-[#00675d]">{quote.author}</p>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* 9. Gallery */}
-      <section className="py-16 sm:py-20 bg-white border-t border-slate-100">
+      {/* 9. Photo Gallery */}
+      <section className="py-16 sm:py-20 bg-[#f6f8fa] border-t border-[#2C3E50]/10">
         <div className="container-page">
           <SectionHeader
             eyebrow="Memories"
@@ -463,7 +659,7 @@ export default function HomePage() {
                 key={item.id}
                 type="button"
                 onClick={() => setLightboxIndex(idx)}
-                className="group relative rounded-xl overflow-hidden bg-slate-100 border border-slate-200 text-left aspect-[4/3] focus:outline-none focus:ring-2 focus:ring-skyaccent-500"
+                className="group relative rounded-2xl overflow-hidden bg-[#e4e9ee] border border-[#2C3E50]/10 text-left aspect-[4/3] focus:outline-none focus:ring-2 focus:ring-[#009688] shadow-card"
               >
                 <img
                   src={item.image}
@@ -471,12 +667,12 @@ export default function HomePage() {
                   loading="lazy"
                   className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-navy-950/80 via-navy-950/15 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#182430]/80 via-[#182430]/15 to-transparent" />
                 <div className="absolute bottom-0 left-0 right-0 p-4 text-white">
-                  <p className="text-[11px] uppercase tracking-wider text-skyaccent-200 font-medium">
+                  <p className="text-[11px] uppercase tracking-wider text-[#92dad2] font-semibold">
                     {item.category}
                   </p>
-                  <p className="font-serif text-sm sm:text-base font-semibold leading-snug mt-0.5">
+                  <p className="font-display text-sm sm:text-base font-bold leading-snug mt-0.5">
                     {item.title}
                   </p>
                 </div>
@@ -486,22 +682,41 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 10. Mentorship CTA */}
-      <section className="py-16 sm:py-20 bg-slate-50 border-t border-slate-200/80">
+      {/* 10. News & Updates */}
+      <section id="news-updates" className="py-16 sm:py-20 bg-white border-t border-[#2C3E50]/10 scroll-mt-20">
         <div className="container-page">
-          <div className="rounded-2xl overflow-hidden bg-navy-900 text-white grid lg:grid-cols-12 shadow-card-hover">
+          <SectionHeader
+            eyebrow="Stay Informed"
+            title="News & Updates"
+            description="Latest college news, alumni achievements, event announcements, startup updates, and important MIT updates."
+            actionLabel="View All News"
+            actionTo="/news"
+          />
+          <div className="grid md:grid-cols-3 gap-6">
+            {news.map((item) => (
+              <NewsCard key={item.id} item={item} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 11. Mentorship CTA */}
+      <section className="py-16 bg-[#f6f8fa] border-t border-[#2C3E50]/10">
+        <div className="container-page">
+          <div className="rounded-3xl overflow-hidden bg-gradient-to-r from-[#2C3E50] via-[#264b5d] to-[#009688] text-white grid lg:grid-cols-12 shadow-card-hover">
             <div className="lg:col-span-7 p-8 sm:p-12 flex flex-col justify-center space-y-5">
-              <p className="text-xs font-semibold uppercase tracking-widest text-skyaccent-300">
+              <p className="inline-flex items-center gap-1.5 w-fit rounded-full bg-[#FF6600] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-white">
+                <Handshake className="w-3.5 h-3.5" />
                 Mentorship & Networking
               </p>
-              <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-white leading-tight">
+              <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-white leading-tight">
                 Guiding the Next Generation of MIT Engineers
               </h2>
-              <p className="text-slate-200 leading-relaxed max-w-xl">
+              <p className="font-secondary text-slate-100 leading-relaxed max-w-xl">
                 Verified alumni can opt in to mentor current students on careers, internships,
-                higher studies, and entrepreneurship.
+                higher studies, and entrepreneurship through MITRA.
               </p>
-              <div className="flex flex-wrap gap-3 pt-2">
+              <div className="flex flex-wrap gap-3 pt-1">
                 <Link to="/mentorship" className="btn-accent">
                   Explore Mentorship
                   <ArrowRight className="w-4 h-4" />
@@ -511,7 +726,7 @@ export default function HomePage() {
                 </Link>
               </div>
             </div>
-            <div className="lg:col-span-5 relative aspect-[4/3] lg:aspect-auto lg:min-h-[280px] bg-slate-900">
+            <div className="lg:col-span-5 relative aspect-[4/3] lg:aspect-auto lg:min-h-[280px] bg-[#223140]">
               <img
                 src="/assets/gallery/reunion-welcome-desk.png"
                 alt="MIT Indore students and hospitality team at Alumni Meet 2026"
@@ -521,60 +736,6 @@ export default function HomePage() {
           </div>
         </div>
       </section>
-
-      {/* 11. Incubation & Startups Intro */}
-      <section className="py-14 sm:py-16 bg-white border-t border-slate-100">
-        <div className="container-page">
-          <div className="card p-7 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 bg-gradient-to-r from-skyaccent-50/70 via-white to-slate-50">
-            <div className="space-y-2.5 max-w-2xl">
-              <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-skyaccent-700">
-                <Rocket className="w-4 h-4" />
-                Innovation Hub
-              </p>
-              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-navy-900">
-                Incubation & Startups
-              </h2>
-              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                Have a startup idea? Students can submit their projects, track progress stages, and
-                connect with alumni for mentorship, guidance, pitch deck reviews, and support.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-3 shrink-0">
-              <Link to="/incubation" className="btn-primary">
-                Explore Startups
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link to="/about#leadership" className="btn-outline">
-                President’s Message
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {videoOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-navy-950/90 backdrop-blur-sm flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setVideoOpen(false)}
-        >
-          <div
-            className="relative w-full max-w-4xl bg-black rounded-xl overflow-hidden shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setVideoOpen(false)}
-              aria-label="Close video"
-              className="absolute top-3 right-3 z-10 p-2 rounded-full bg-black/60 text-white hover:bg-black/80"
-            >
-              <X className="w-5 h-5" />
-            </button>
-            <video src="/assets/hero/campus-tour.mp4" controls autoPlay className="w-full max-h-[75vh]" />
-          </div>
-        </div>
-      )}
 
       {lightboxIndex !== null && (
         <LightboxModal

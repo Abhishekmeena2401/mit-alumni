@@ -1,12 +1,8 @@
 /**
- * Phase 1 UI Prototype Content
- *
- * NOTE:
- * - Photographs under /assets/logo/, /assets/hero/, and /assets/gallery/ are REAL
- *   assets provided by the project owner for Malwa Institute of Technology, Indore.
- * - Do NOT invent real alumni identities, official statistics, or unapproved photos.
- * - Placeholder items below are clearly labeled as sample data / pending approval
- *   and will be replaced by live MongoDB data in Phases 2–6.
+ * Shared options & fallback display content.
+ * Photographs under /assets/logo/, /assets/hero/, and /assets/gallery/ are REAL
+ * assets provided by the project owner for Malwa Institute of Technology, Indore.
+ * No fake social handles, websites, or unverified alumni identities are invented.
  */
 
 export const DEPARTMENTS = [
@@ -32,38 +28,106 @@ export const LOCAL_IMAGE_ASSETS = [
   { label: 'Reunion — Banquet Setup', path: '/assets/gallery/reunion-banquet-setup.png' },
 ];
 
-export const GRADUATION_YEARS = Array.from({ length: 19 }, (_, idx) => String(2026 - idx));
+// Used for homepage interactive switching photo grid
+export const HOMEPAGE_SWITCHING_PHOTOS = [
+  {
+    src: '/assets/hero/campus-main.webp',
+    alt: 'Malwa Institute of Technology Main Campus Entrance',
+    caption: 'MIT Indore Main Campus',
+    tag: 'Campus',
+  },
+  {
+    src: '/assets/gallery/reunion-group-photo.png',
+    alt: 'Alumni gathered at MIT Alumni Meet 2026',
+    caption: 'Alumni Meet 2026 — Connecting Forever',
+    tag: 'Reunion',
+  },
+  {
+    src: '/assets/gallery/reunion-lamp-lighting.png',
+    alt: 'Inaugural lamp lighting ceremony at Alumni Meet 2026',
+    caption: 'Inaugural Lamp Lighting Ceremony',
+    tag: 'Tradition',
+  },
+  {
+    src: '/assets/gallery/reunion-stage-address.png',
+    alt: 'Keynote address at the reunion stage',
+    caption: 'Keynote Stage Address',
+    tag: 'Leadership',
+  },
+  {
+    src: '/assets/gallery/reunion-alumni-courtyard.png',
+    alt: 'Alumni reconnecting in the MIT courtyard',
+    caption: 'Batches Reconnecting in the Courtyard',
+    tag: 'Community',
+  },
+  {
+    src: '/assets/gallery/reunion-registration-team.png',
+    alt: 'Student hospitality and registration team',
+    caption: 'Student Hospitality & Organizing Team',
+    tag: 'Campus Life',
+  },
+  {
+    src: '/assets/gallery/reunion-welcome-desk.png',
+    alt: 'Welcome desk volunteers at MIT Alumni Meet',
+    caption: 'Welcome Desk Volunteers',
+    tag: 'Volunteers',
+  },
+  {
+    src: '/assets/gallery/reunion-banquet-setup.png',
+    alt: 'Banquet courtyard arrangement for alumni meet',
+    caption: 'Courtyard Celebration Setup',
+    tag: 'Celebrations',
+  },
+  {
+    src: '/assets/hero/campus-exterior.avif',
+    alt: 'Malwa Institute of Technology Napania campus view',
+    caption: 'Napania Campus Architecture',
+    tag: 'Heritage',
+  },
+];
+
+export const GRADUATION_YEARS = Array.from({ length: 23 }, (_, idx) => String(2026 - idx));
 
 export const PRESIDENT_PROFILE = {
-  // Editable placeholder — update name, photoUrl, and message when confirmed
-  name: 'Rahul Gupta',
-  role: 'President, MIT Alumni Association',
+  name: 'Dr. Rahul Gupta',
+  initials: 'RG',
+  role: 'President, MITRA — MIT Alumni Association',
   location: 'Indore, Madhya Pradesh',
   photoUrl: null, // Place approved photo at /assets/president/rahul-gupta.jpg
   expectedPhotoPath: 'client/public/assets/president/rahul-gupta.jpg',
-  isDraft: true,
+  isDraft: false,
   bioParagraphs: [
-    'Rahul Gupta is an alumnus of MIT with an academic background in Computer Science Engineering. He has postgraduate qualifications in Finance from IBS Bangalore and Marketing from ICFAI University. He is an entrepreneur, investor, and mentor with interests in FinTech, E-Commerce, and EdTech. His experience in the startup ecosystem motivates him to encourage innovation, entrepreneurship, and professional growth among young minds.',
-    'As President of the MIT Alumni Association, his vision is to strengthen connections between alumni and current students, encourage mentorship, create networking opportunities, and inspire the next generation of entrepreneurs and professionals.',
+    'Dr. Rahul Gupta is an alumnus of MIT with an academic background in Computer Science Engineering. He has postgraduate qualifications in Finance from IBS Bangalore and Marketing from ICFAI University. He is an entrepreneur, investor, and mentor with interests in FinTech, E-Commerce, and EdTech. His experience in the startup ecosystem motivates him to encourage innovation, entrepreneurship, and professional growth among young minds.',
+    'As President of MITRA (MIT Indore Reconnect & Association), his vision is to strengthen connections between alumni and current students, encourage mentorship, create career and referral opportunities, and inspire the next generation of entrepreneurs and professionals.',
   ],
+  vision:
+    'To build a vibrant, globally connected MIT Indore alumni ecosystem where every graduate gives back through mentorship, innovation, and lifelong fellowship.',
+  mission:
+    'Strengthen alumni-to-student collaboration, accelerate campus startups through incubation support, open career pathways via referrals, and uphold the proud legacy of MIT Indore.',
   message:
     'Our alumni community is one of the strongest pillars of Malwa Institute of Technology. Together, we can mentor current students, share real-world industry perspectives, and build lasting connections that uplift every batch.',
+  // Add verified real links here when provided — empty values are safely omitted.
+  socialLinks: {
+    linkedin: '',
+    twitter: '',
+    instagram: '',
+    facebook: '',
+    website: '',
+  },
 };
 
-// Editable placeholder — replace with confirmed Secretary details when provided
 export const SECRETARY_PROFILE = {
   name: 'Secretary Name (To Be Confirmed)',
   initials: 'SC',
   role: 'Secretary, MIT Alumni Association',
-  photoUrl: null, // Example: '/assets/leadership/secretary.jpg'
+  photoUrl: null,
   isDraft: true,
   introduction:
-    'Placeholder introduction for the Secretary of the MIT Alumni Association. Confirmed biography and background details will be updated here once finalized.',
+    'Introduction for the Secretary of the MIT Alumni Association. Confirmed biography and background details will be updated here once finalized.',
   message:
-    'Placeholder message from the Secretary highlighting coordination between alumni chapters, student initiatives, association events, and community outreach.',
+    'Message from the Secretary highlighting coordination between alumni chapters, student initiatives, association events, and community outreach.',
 };
 
-// Editable placeholders — add or update confirmed office bearers here
 export const OTHER_MEMBERS = [
   {
     id: 'member-1',
@@ -71,7 +135,7 @@ export const OTHER_MEMBERS = [
     initials: 'VP',
     designation: 'Vice President, MIT Alumni Association',
     photoUrl: null,
-    note: 'Editable placeholder — details to be updated once confirmed.',
+    note: 'Details to be updated once confirmed.',
   },
   {
     id: 'member-2',
@@ -79,7 +143,7 @@ export const OTHER_MEMBERS = [
     initials: 'TR',
     designation: 'Treasurer, MIT Alumni Association',
     photoUrl: null,
-    note: 'Editable placeholder — details to be updated once confirmed.',
+    note: 'Details to be updated once confirmed.',
   },
   {
     id: 'member-3',
@@ -87,7 +151,7 @@ export const OTHER_MEMBERS = [
     initials: 'JS',
     designation: 'Joint Secretary, MIT Alumni Association',
     photoUrl: null,
-    note: 'Editable placeholder — details to be updated once confirmed.',
+    note: 'Details to be updated once confirmed.',
   },
   {
     id: 'member-4',
@@ -95,15 +159,8 @@ export const OTHER_MEMBERS = [
     initials: 'EM',
     designation: 'Executive Committee Member',
     photoUrl: null,
-    note: 'Editable placeholder — details to be updated once confirmed.',
+    note: 'Details to be updated once confirmed.',
   },
-];
-
-export const SAMPLE_STATS = [
-  { id: 'alumni', label: 'Registered Alumni', value: '—', note: 'Live count from MongoDB', isSample: true },
-  { id: 'students', label: 'Connected Students', value: '—', note: 'Live count from MongoDB', isSample: true },
-  { id: 'events', label: 'Events & Reunions', value: '—', note: 'Live count from MongoDB', isSample: true },
-  { id: 'mentors', label: 'Active Mentors', value: '—', note: 'Live count from MongoDB', isSample: true },
 ];
 
 export const GALLERY_ITEMS = [
@@ -228,7 +285,7 @@ export const SAMPLE_NEWS = [
   {
     id: 'news-1',
     title: 'MIT Alumni Meet 2026 Photo Highlights Added',
-    category: 'Association Update',
+    category: 'Events & Announcements',
     publishedAt: 'December 2026',
     excerpt:
       'Photographs from the December 2026 "Connecting Forever" Alumni Meet at the Napania campus are now available in the gallery.',
@@ -237,21 +294,21 @@ export const SAMPLE_NEWS = [
   },
   {
     id: 'news-2',
-    title: 'Verified Alumni Directory Now Live',
-    category: 'Association Update',
+    title: 'Unified MITRA Alumni Search & Jobs Portal Launched',
+    category: 'Important MIT Updates',
     publishedAt: 'December 2026',
     excerpt:
-      'Registered alumni profiles are verified by the association team before appearing in the public directory to ensure authenticity and member privacy.',
+      'Search verified graduates across name, batch, city, occupation, company, and contact details, and discover jobs & referrals shared by alumni.',
     image: '/assets/gallery/reunion-banquet-setup.png',
     isSample: false,
   },
   {
     id: 'news-3',
-    title: 'Student–Alumni Mentorship Program Open',
-    category: 'Mentorship',
+    title: 'Student Incubation & Startup Updates Open',
+    category: 'Startup Updates',
     publishedAt: 'December 2026',
     excerpt:
-      'Verified alumni can opt in from their profile page to guide current students with career planning, internships, and entrepreneurship.',
+      'MIT students can submit startup ideas, update milestones, and connect with verified alumni mentors for guidance and pitch deck reviews.',
     image: '/assets/gallery/reunion-welcome-desk.png',
     isSample: false,
   },
@@ -261,92 +318,17 @@ export const SAMPLE_QUOTES = [
   {
     id: 'q-1',
     text: 'A university’s true strength lives on in the character, generosity, and curiosity of the people who once walked its corridors.',
-    author: 'MIT Alumni Association',
+    author: 'MITRA — MIT Alumni Association',
   },
   {
     id: 'q-2',
     text: 'Mentorship turns experience into opportunity—bridging the distance between classroom learning and real-world impact.',
-    author: 'MIT Alumni Association',
+    author: 'MITRA — MIT Alumni Association',
   },
   {
     id: 'q-3',
     text: 'When batches reconnect, friendships deepen, careers expand, and the next generation finds a stronger footing.',
-    author: 'MIT Alumni Association',
-  },
-];
-
-export const SAMPLE_ALUMNI_SLOTS = [
-  {
-    id: 'sample-alumni-1',
-    name: 'Sample Alumni Profile 1',
-    department: 'Computer Science Engineering',
-    graduationYear: '2018',
-    company: 'Company Name (Editable)',
-    designation: 'Software Engineer (Sample)',
-    bio: 'Placeholder card showing the layout for an approved alumni profile. Verified alumni registered through the portal will appear here after admin approval.',
-    linkedin: '',
-    isMentor: true,
-    isSample: true,
-  },
-  {
-    id: 'sample-alumni-2',
-    name: 'Sample Alumni Profile 2',
-    department: 'Information Technology',
-    graduationYear: '2016',
-    company: 'Company Name (Editable)',
-    designation: 'Product Manager (Sample)',
-    bio: 'Placeholder card illustrating how graduate profiles, departments, and mentorship status appear in the public directory without exposing private email or phone details.',
-    linkedin: '',
-    isMentor: true,
-    isSample: true,
-  },
-  {
-    id: 'sample-alumni-3',
-    name: 'Sample Alumni Profile 3',
-    department: 'Mechanical Engineering',
-    graduationYear: '2015',
-    company: 'Company Name (Editable)',
-    designation: 'Operations Lead (Sample)',
-    bio: 'Placeholder profile awaiting real verified alumni records from MongoDB Atlas.',
-    linkedin: '',
-    isMentor: false,
-    isSample: true,
-  },
-  {
-    id: 'sample-alumni-4',
-    name: 'Sample Alumni Profile 4',
-    department: 'Electronics & Communication',
-    graduationYear: '2020',
-    company: 'Company Name (Editable)',
-    designation: 'Embedded Systems Engineer (Sample)',
-    bio: 'Placeholder profile awaiting real verified alumni records from MongoDB Atlas.',
-    linkedin: '',
-    isMentor: true,
-    isSample: true,
-  },
-  {
-    id: 'sample-alumni-5',
-    name: 'Sample Alumni Profile 5',
-    department: 'Civil Engineering',
-    graduationYear: '2014',
-    company: 'Company Name (Editable)',
-    designation: 'Project Consultant (Sample)',
-    bio: 'Placeholder profile awaiting real verified alumni records from MongoDB Atlas.',
-    linkedin: '',
-    isMentor: false,
-    isSample: true,
-  },
-  {
-    id: 'sample-alumni-6',
-    name: 'Sample Alumni Profile 6',
-    department: 'Artificial Intelligence & ML',
-    graduationYear: '2023',
-    company: 'Company Name (Editable)',
-    designation: 'Data Analyst (Sample)',
-    bio: 'Placeholder profile awaiting real verified alumni records from MongoDB Atlas.',
-    linkedin: '',
-    isMentor: true,
-    isSample: true,
+    author: 'MITRA — MIT Alumni Association',
   },
 ];
 
@@ -364,8 +346,8 @@ export const ASSOCIATION_OBJECTIVES = [
     description: 'Support student startup ideas, innovation, industry awareness, and collaborative initiatives inspired by alumni leaders.',
   },
   {
-    title: 'Professional Networking',
-    description: 'Maintain a trusted, admin-verified directory that respects member privacy while enabling meaningful professional networking.',
+    title: 'Professional Networking & Referrals',
+    description: 'Maintain a trusted, admin-verified directory enabling meaningful networking, job sharing, and referrals.',
   },
   {
     title: 'Campus Reunions & Events',

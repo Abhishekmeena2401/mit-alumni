@@ -4,14 +4,14 @@
 
 @layer base {
   html {
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    color: #1e293b;
-    background-color: #ffffff;
+    font-family: 'Inter', 'Source Sans 3', system-ui, -apple-system, sans-serif;
+    color: #2C3E50;
+    background-color: #f6f8fa;
   }
 
   h1, h2, h3, h4 {
-    font-family: 'Lora', Georgia, serif;
-    color: #0b2545;
+    font-family: 'Rubik', 'Inter', system-ui, sans-serif;
+    color: #223140;
   }
 }
 
@@ -20,56 +20,67 @@
     @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
   }
 
+  /* Primary CTA — Trust Navy to FinTech Teal gradient */
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-navy-900 text-white text-sm font-medium transition-colors duration-200 hover:bg-navy-700 focus:outline-none focus:ring-2 focus:ring-skyaccent-500 focus:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#2C3E50] to-[#009688] text-white text-sm font-semibold shadow-sm transition-all duration-200 hover:from-[#223140] hover:to-[#007c70] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#009688] focus:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed;
   }
 
+  /* High-impact 10% Accent CTA — Blaze Orange */
   .btn-accent {
-    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-skyaccent-600 text-white text-sm font-medium transition-colors duration-200 hover:bg-skyaccent-700 focus:outline-none focus:ring-2 focus:ring-skyaccent-500 focus:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#FF6600] text-white text-sm font-semibold shadow-sm transition-all duration-200 hover:bg-[#e65c00] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#FF6600] focus:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed;
   }
 
   .btn-outline {
-    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg border border-navy-900/20 bg-white text-navy-900 text-sm font-medium transition-colors duration-200 hover:bg-navy-50 hover:border-navy-900/35 focus:outline-none focus:ring-2 focus:ring-skyaccent-500 focus:ring-offset-2;
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-[#2C3E50]/20 bg-white text-[#2C3E50] text-sm font-semibold transition-all duration-200 hover:bg-[#e8f7f5] hover:border-[#009688]/40 hover:text-[#00675d] focus:outline-none focus:ring-2 focus:ring-[#009688] focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .btn-outline-light {
-    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg border border-white/60 bg-white/10 backdrop-blur-sm text-white text-sm font-medium transition-colors duration-200 hover:bg-white hover:text-navy-900 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-navy-900;
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-white/60 bg-white/15 backdrop-blur-sm text-white text-sm font-semibold transition-all duration-200 hover:bg-white hover:text-[#2C3E50] focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-[#2C3E50];
   }
 
   .card {
-    @apply bg-white rounded-xl border border-slate-200 shadow-card transition-all duration-200;
+    @apply bg-white rounded-2xl border border-[#2C3E50]/10 shadow-card transition-all duration-200;
   }
 
   .card-hover {
-    @apply hover:shadow-card-hover hover:-translate-y-0.5 hover:border-slate-300;
+    @apply hover:shadow-card-hover hover:-translate-y-0.5 hover:border-[#009688]/45;
   }
 
   .input-field {
-    @apply w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-skyaccent-600 focus:outline-none focus:ring-2 focus:ring-skyaccent-100 transition-colors;
+    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-[#2C3E50] placeholder:text-slate-400 focus:border-[#009688] focus:outline-none focus:ring-2 focus:ring-[#009688]/20 transition-colors;
   }
 
   .label-field {
-    @apply block text-sm font-medium text-slate-700 mb-1.5;
+    @apply block text-sm font-semibold text-[#2C3E50] mb-1.5;
   }
 
   .badge-sample {
-    @apply inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-xs font-medium text-amber-800;
+    @apply inline-flex items-center gap-1 rounded-full bg-[#fff4ec] border border-[#ffc79d] px-2.5 py-0.5 text-xs font-semibold text-[#bf4c00];
   }
 
   .badge-navy {
-    @apply inline-flex items-center gap-1 rounded-full bg-navy-50 border border-navy-100 px-2.5 py-0.5 text-xs font-medium text-navy-800;
+    @apply inline-flex items-center gap-1 rounded-full bg-[#eef2f5] border border-[#2C3E50]/15 px-2.5 py-0.5 text-xs font-semibold text-[#2C3E50];
   }
 
   .badge-sky {
-    @apply inline-flex items-center gap-1 rounded-full bg-skyaccent-50 border border-skyaccent-200 px-2.5 py-0.5 text-xs font-medium text-skyaccent-700;
+    @apply inline-flex items-center gap-1 rounded-full bg-[#e8f7f5] border border-[#92dad2] px-2.5 py-0.5 text-xs font-semibold text-[#00675d];
+  }
+
+  .badge-blaze {
+    @apply inline-flex items-center gap-1 rounded-full bg-[#fff4ec] border border-[#ffa25f] px-2.5 py-0.5 text-xs font-semibold text-[#e65c00];
   }
 
   .badge-success {
-    @apply inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-medium text-emerald-700;
+    @apply inline-flex items-center gap-1 rounded-full bg-[#e8f7f5] border border-[#92dad2] px-2.5 py-0.5 text-xs font-semibold text-[#00675d];
   }
 
   .badge-danger {
-    @apply inline-flex items-center gap-1 rounded-full bg-rose-50 border border-rose-200 px-2.5 py-0.5 text-xs font-medium text-rose-700;
+    @apply inline-flex items-center gap-1 rounded-full bg-rose-50 border border-rose-200 px-2.5 py-0.5 text-xs font-semibold text-rose-700;
+  }
+
+  /* Page Banner — Trust Navy + FinTech Teal gradient */
+  .page-banner {
+    @apply bg-gradient-to-r from-[#2C3E50] via-[#264b5d] to-[#009688] text-white py-12 sm:py-16 relative overflow-hidden;
   }
 }
 
@@ -86,4 +97,15 @@
 
 .animate-fade-in {
   animation: fadeIn 0.45s ease-out both;
+}
+
+.bg-soft-grid {
+  background-image:
+    linear-gradient(to right, rgba(44, 62, 80, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 150, 136, 0.045) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.font-cursive {
+  font-family: 'Dancing Script', cursive;
 }

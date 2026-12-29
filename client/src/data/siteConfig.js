@@ -1,10 +1,31 @@
 /**
  * Centralized site-wide branding, contact details, and shared options.
- * Update SITE_LOGO_PATH here when replacing the logo later.
  */
+
+export const SITE_BRAND = {
+  shortName: 'MITRA',
+  subtitle: 'MIT Indore Reconnect & Association',
+  fullForm: 'Malwa Institute of Technology Reconnect Alumni',
+  institute: 'Malwa Institute of Technology, Indore',
+  established: 'Est. 2004',
+  developerCredit: 'Made by Indifuture Technologies, Indore',
+};
 
 export const SITE_LOGO_PATH = '/assets/logo/mit-logo.png';
 export const SITE_LOGO_ALT = 'Malwa Institute of Technology Logo';
+export const NAVBAR_LOGO_PATH = '/assets/logo/mitra-logo.png';
+export const NAVBAR_LOGO_ALT =
+  'MITRA — Malwa Institute of Technology Reconnect Alumni';
+
+// Leave empty until official social media URLs are confirmed by the association.
+// Only non-empty URLs are rendered as clickable links.
+export const SOCIAL_LINKS = {
+  linkedin: '',
+  instagram: '',
+  facebook: '',
+  twitter: '',
+  youtube: '',
+};
 
 export const CONTACT_INFO = {
   address: 'Indore-Dewas Bypass Road, Gram Nipaniya, Indore (M.P.) - 452016',
@@ -50,3 +71,27 @@ export const STARTUP_CATEGORIES = [
   'Social Impact',
   'Other',
 ];
+
+export const OCCUPATION_OPTIONS = [
+  'Student',
+  'Working Professional',
+  'Business Owner',
+  'Entrepreneur',
+  'Freelancer',
+  'Other',
+];
+
+export const EMPLOYMENT_TYPES = ['Full-time', 'Internship', 'Part-time'];
+export const WORK_MODES = ['On-site', 'Remote', 'Hybrid'];
+
+export const NEWS_CATEGORIES = [
+  'College News',
+  'Alumni Achievements',
+  'Events & Announcements',
+  'Startup Updates',
+  'Important MIT Updates',
+  'Association Update',
+  'Mentorship',
+];
+
+export const ACCOUNT_STATUSES = ['Pending', 'Verified', 'Rejected', 'Suspended'];

@@ -1,39 +1,103 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import User from '../models/User.js';
+import User, { getEffectiveStatus } from '../models/User.js';
+import Session from '../models/Session.js';
+import { generateRandomToken, hashToken } from '../utils/security.js';
 
-// Helper: create a JWT token valid for 7 days
-function generateToken(userId) {
+const ACCESS_TOKEN_TTL = '15m';
+const REFRESH_TOKEN_TTL_DAYS = 7;
+const REFRESH_COOKIE_NAME = 'mitra_refresh';
+
+function getRefreshCookieOptions() {
+  const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+  // If frontend and backend are on different origins in production, SameSite=None + Secure is required.
+  // With Vercel same-origin /api rewrite, Lax + Secure also works cleanly.
+  const crossSite = process.env.CROSS_SITE_COOKIES === 'true';
+  return {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd && crossSite ? 'none' : 'lax',
+    path: '/api/auth',
+    maxAge: REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000,
+  };
+}
+
+function clearRefreshCookie(res) {
+  const opts = getRefreshCookieOptions();
+  res.clearCookie(REFRESH_COOKIE_NAME, {
+    httpOnly: opts.httpOnly,
+    secure: opts.secure,
+    sameSite: opts.sameSite,
+    path: opts.path,
+  });
+}
+
+function generateAccessToken(userId) {
   if (!process.env.JWT_SECRET) {
     const err = new Error('Server configuration error: JWT_SECRET is not set.');
     err.statusCode = 500;
     throw err;
   }
-  return jwt.sign({ id: userId }, process.env.JWT_SECRET, {
-    expiresIn: '7d',
+  return jwt.sign({ id: userId, type: 'access' }, process.env.JWT_SECRET, {
+    expiresIn: ACCESS_TOKEN_TTL,
   });
 }
 
-// Helper: return user object without password
-function formatUser(user) {
+export function formatUser(user) {
+  const accountStatus = getEffectiveStatus(user);
   return {
     id: user._id,
+    _id: user._id,
     name: user.name,
     email: user.email,
     role: user.role,
-    profileImage: user.profileImage,
-    department: user.department,
+    accountStatus,
+    isVerified: accountStatus === 'Verified',
+    profileImage: user.profileImage || '',
+    phone: user.phone || '',
+    officialCollegePhone: user.officialCollegePhone || '',
+    officialCollegeEmail: user.officialCollegeEmail || '',
+    location: user.location || '',
+    department: user.department || '',
     graduationYear: user.graduationYear,
-    currentCourse: user.currentCourse,
-    currentYear: user.currentYear,
-    company: user.company,
-    designation: user.designation,
-    linkedin: user.linkedin,
-    bio: user.bio,
-    isVerified: user.isVerified,
-    isMentor: user.isMentor,
+    currentCourse: user.currentCourse || '',
+    currentYear: user.currentYear || '',
+    occupation: user.occupation || '',
+    company: user.company || '',
+    businessName: user.businessName || '',
+    designation: user.designation || '',
+    linkedin: user.linkedin || '',
+    bio: user.bio || '',
+    isMentor: Boolean(user.isMentor),
+    showPhoneInDirectory: user.showPhoneInDirectory !== false,
+    showEmailInDirectory: user.showEmailInDirectory !== false,
+    showOfficialContactToAlumni: user.showOfficialContactToAlumni !== false,
     createdAt: user.createdAt,
   };
+}
+
+async function issueSessionTokens(req, res, user, existingFamilyId = null) {
+  const rawRefresh = generateRandomToken(48);
+  const tokenHash = hashToken(rawRefresh);
+  const familyId = existingFamilyId || generateRandomToken(24);
+  const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000);
+
+  await Session.create({
+    user: user._id,
+    tokenHash,
+    familyId,
+    userAgent: String(req.headers['user-agent'] || '').slice(0, 300),
+    ipAddress: String(req.ip || req.socket?.remoteAddress || '').slice(0, 100),
+    expiresAt,
+  });
+
+  // Opportunistic expired session cleanup (non-blocking)
+  Session.deleteMany({ user: user._id, expiresAt: { $lt: new Date() } }).catch(() => {});
+
+  res.cookie(REFRESH_COOKIE_NAME, rawRefresh, getRefreshCookieOptions());
+
+  const accessToken = generateAccessToken(user._id);
+  return { accessToken, tokenHash };
 }
 
 // POST /api/auth/signup
@@ -48,55 +112,49 @@ export async function signup(req, res, next) {
       graduationYear,
       currentCourse,
       currentYear,
+      phone,
+      officialCollegePhone,
+      officialCollegeEmail,
     } = req.body;
 
-    if (!name || !email || !password) {
-      return res.status(400).json({
-        success: false,
-        message: 'Name, email, and password are required.',
-      });
-    }
-
-    if (password.length < 6) {
-      return res.status(400).json({
-        success: false,
-        message: 'Password must be at least 6 characters.',
-      });
-    }
-
-    const existingUser = await User.findOne({ email: email.toLowerCase().trim() });
+    const normalizedEmail = email.toLowerCase().trim();
+    const existingUser = await User.findOne({ email: normalizedEmail }).lean();
     if (existingUser) {
       return res.status(409).json({
         success: false,
-        message: 'Email is already registered.',
+        message: 'An account with this email is already registered.',
       });
     }
 
-    // Hash password with bcrypt
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await bcrypt.hash(password, 12);
 
     // Public signup can only create alumni or student (never admin)
     const userRole = role === 'student' ? 'student' : 'alumni';
 
     const user = await User.create({
       name: name.trim(),
-      email: email.toLowerCase().trim(),
+      email: normalizedEmail,
       password: hashedPassword,
       role: userRole,
+      accountStatus: 'Pending',
+      isVerified: false,
+      isMentor: false,
       department: department || '',
       graduationYear: userRole === 'alumni' && graduationYear ? Number(graduationYear) : undefined,
       currentCourse: userRole === 'student' ? currentCourse || '' : '',
       currentYear: userRole === 'student' ? currentYear || '' : '',
-      isVerified: false,
-      isMentor: false,
+      phone: phone || '',
+      officialCollegePhone: userRole === 'student' ? officialCollegePhone || '' : '',
+      officialCollegeEmail: userRole === 'student' ? officialCollegeEmail || '' : '',
     });
 
-    const token = generateToken(user._id);
+    const { accessToken } = await issueSessionTokens(req, res, user);
 
     res.status(201).json({
       success: true,
       message: 'Account created successfully.',
-      token,
+      accessToken,
+      token: accessToken, // backward-compatible alias for API clients
       user: formatUser(user),
     });
   } catch (err) {
@@ -108,15 +166,9 @@ export async function signup(req, res, next) {
 export async function login(req, res, next) {
   try {
     const { email, password } = req.body;
+    const normalizedEmail = email.toLowerCase().trim();
 
-    if (!email || !password) {
-      return res.status(400).json({
-        success: false,
-        message: 'Email and password are required.',
-      });
-    }
-
-    const user = await User.findOne({ email: email.toLowerCase().trim() }).select('+password');
+    const user = await User.findOne({ email: normalizedEmail }).select('+password');
     if (!user) {
       return res.status(401).json({
         success: false,
@@ -132,13 +184,150 @@ export async function login(req, res, next) {
       });
     }
 
-    const token = generateToken(user._id);
+    const status = getEffectiveStatus(user);
+    if (status === 'Suspended') {
+      return res.status(403).json({
+        success: false,
+        message: 'Your account has been suspended. Please contact the administrator.',
+      });
+    }
+
+    const { accessToken } = await issueSessionTokens(req, res, user);
 
     res.json({
       success: true,
       message: 'Logged in successfully.',
-      token,
+      accessToken,
+      token: accessToken,
       user: formatUser(user),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// POST /api/auth/refresh (HTTP-only cookie rotation + reuse detection)
+export async function refreshSession(req, res, next) {
+  try {
+    const rawRefresh = req.cookies?.[REFRESH_COOKIE_NAME];
+    if (!rawRefresh) {
+      return res.status(401).json({
+        success: false,
+        message: 'No active session found. Please log in.',
+      });
+    }
+
+    const tokenHash = hashToken(rawRefresh);
+    const session = await Session.findOne({ tokenHash });
+
+    if (!session) {
+      clearRefreshCookie(res);
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid or expired session. Please log in again.',
+      });
+    }
+
+    // Reuse detection: if a revoked/replaced token is reused, revoke the entire token family!
+    if (session.revokedAt) {
+      await Session.updateMany(
+        { familyId: session.familyId, revokedAt: null },
+        { $set: { revokedAt: new Date() } }
+      );
+      clearRefreshCookie(res);
+      return res.status(401).json({
+        success: false,
+        message: 'Security alert: session was revoked. Please log in again.',
+      });
+    }
+
+    if (session.expiresAt < new Date()) {
+      session.revokedAt = new Date();
+      await session.save();
+      clearRefreshCookie(res);
+      return res.status(401).json({
+        success: false,
+        message: 'Session expired. Please log in again.',
+      });
+    }
+
+    const user = await User.findById(session.user).select('-password');
+    if (!user) {
+      session.revokedAt = new Date();
+      await session.save();
+      clearRefreshCookie(res);
+      return res.status(401).json({
+        success: false,
+        message: 'Session invalid. Please log in again.',
+      });
+    }
+
+    if (getEffectiveStatus(user) === 'Suspended') {
+      await Session.updateMany(
+        { user: user._id, revokedAt: null },
+        { $set: { revokedAt: new Date() } }
+      );
+      clearRefreshCookie(res);
+      return res.status(403).json({
+        success: false,
+        message: 'Your account has been suspended.',
+      });
+    }
+
+    // Rotate refresh token inside the same session family
+    const { accessToken, tokenHash: nextHash } = await issueSessionTokens(
+      req,
+      res,
+      user,
+      session.familyId
+    );
+    session.revokedAt = new Date();
+    session.replacedByTokenHash = nextHash;
+    await session.save();
+
+    res.json({
+      success: true,
+      accessToken,
+      token: accessToken,
+      user: formatUser(user),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// POST /api/auth/logout
+export async function logout(req, res, next) {
+  try {
+    const rawRefresh = req.cookies?.[REFRESH_COOKIE_NAME];
+    if (rawRefresh) {
+      const tokenHash = hashToken(rawRefresh);
+      await Session.findOneAndUpdate(
+        { tokenHash, revokedAt: null },
+        { $set: { revokedAt: new Date() } }
+      );
+    }
+    clearRefreshCookie(res);
+    res.json({
+      success: true,
+      message: 'Logged out successfully.',
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// POST /api/auth/logout-all (protected)
+export async function logoutAll(req, res, next) {
+  try {
+    await Session.updateMany(
+      { user: req.user._id, revokedAt: null },
+      { $set: { revokedAt: new Date() } }
+    );
+    clearRefreshCookie(res);
+    res.json({
+      success: true,
+      message: 'Logged out from all devices successfully.',
     });
   } catch (err) {
     next(err);
@@ -151,4 +340,23 @@ export function getMe(req, res) {
     success: true,
     user: formatUser(req.user),
   });
+}
+
+// GET /api/auth/sessions (protected) — list active sessions for current user
+export async function getActiveSessions(req, res, next) {
+  try {
+    const sessions = await Session.find({
+      user: req.user._id,
+      revokedAt: null,
+      expiresAt: { $gt: new Date() },
+    })
+      .select('userAgent ipAddress createdAt expiresAt')
+      .sort({ createdAt: -1 })
+      .limit(20)
+      .lean();
+
+    res.json({ success: true, data: sessions });
+  } catch (err) {
+    next(err);
+  }
 }

@@ -46,7 +46,7 @@ export default function ContactPage() {
 
   return (
     <div className="bg-slate-50 min-h-[calc(100vh-12rem)]">
-      <section className="bg-navy-900 text-white py-12 sm:py-14">
+      <section className="page-banner">
         <div className="container-page space-y-3">
           <p className="text-xs font-semibold uppercase tracking-widest text-skyaccent-300">
             Contact Us
@@ -156,7 +156,7 @@ export default function ContactPage() {
                     type="text"
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    placeholder="Your name"
+                    placeholder="First and last name"
                     className="input-field"
                   />
                   {errors.name && <p className="text-xs text-rose-600 mt-1">{errors.name}</p>}
@@ -171,7 +171,7 @@ export default function ContactPage() {
                     type="email"
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    placeholder="you@example.com"
+                    placeholder="you@domain.com"
                     className="input-field"
                   />
                   {errors.email && <p className="text-xs text-rose-600 mt-1">{errors.email}</p>}
@@ -187,7 +187,7 @@ export default function ContactPage() {
                   type="text"
                   value={form.subject}
                   onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                  placeholder="How can we help?"
+                  placeholder="Brief subject of your inquiry"
                   className="input-field"
                 />
                 {errors.subject && <p className="text-xs text-rose-600 mt-1">{errors.subject}</p>}
@@ -202,7 +202,7 @@ export default function ContactPage() {
                   rows={5}
                   value={form.message}
                   onChange={(e) => setForm({ ...form, message: e.target.value })}
-                  placeholder="Write your message here..."
+                  placeholder="Share details regarding alumni registration, events, or association inquiries."
                   className="input-field"
                 />
                 {errors.message && <p className="text-xs text-rose-600 mt-1">{errors.message}</p>}

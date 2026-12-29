@@ -8,35 +8,28 @@ export default function SectionHeader({
   actionLabel,
   actionTo,
   align = 'left',
-  light = false,
 }) {
-  const centered = align === 'center';
+  const isCentered = align === 'center';
 
   return (
     <div
-      className={`flex flex-col ${
-        centered ? 'items-center text-center max-w-2xl mx-auto' : 'md:flex-row md:items-end md:justify-between gap-4'
-      } mb-10`}
+      className={`flex flex-col gap-4 mb-10 ${
+        isCentered
+          ? 'items-center text-center max-w-2xl mx-auto'
+          : 'sm:flex-row sm:items-end sm:justify-between'
+      }`}
     >
-      <div className={centered ? 'space-y-3' : 'max-w-2xl space-y-2.5'}>
+      <div className="space-y-2">
         {eyebrow && (
-          <p
-            className={`text-xs font-semibold uppercase tracking-widest ${
-              light ? 'text-skyaccent-300' : 'text-skyaccent-600'
-            }`}
-          >
+          <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[#00675d] bg-[#e8f7f5] border border-[#92dad2] rounded-full px-3.5 py-1">
             {eyebrow}
           </p>
         )}
-        <h2
-          className={`text-2xl sm:text-3xl font-semibold tracking-tight ${
-            light ? 'text-white' : 'text-navy-900'
-          }`}
-        >
+        <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#2C3E50] tracking-tight leading-tight">
           {title}
         </h2>
         {description && (
-          <p className={`text-sm sm:text-base leading-relaxed ${light ? 'text-slate-300' : 'text-slate-600'}`}>
+          <p className="font-secondary text-sm sm:text-base text-slate-600 max-w-2xl leading-relaxed">
             {description}
           </p>
         )}
@@ -45,14 +38,10 @@ export default function SectionHeader({
       {actionLabel && actionTo && (
         <Link
           to={actionTo}
-          className={`inline-flex items-center gap-1.5 text-sm font-semibold shrink-0 transition-colors ${
-            light
-              ? 'text-skyaccent-300 hover:text-white'
-              : 'text-navy-900 hover:text-skyaccent-700'
-          }`}
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#008074] hover:text-[#FF6600] whitespace-nowrap shrink-0 group transition-colors"
         >
-          {actionLabel}
-          <ArrowRight className="w-4 h-4" />
+          <span>{actionLabel}</span>
+          <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
         </Link>
       )}
     </div>

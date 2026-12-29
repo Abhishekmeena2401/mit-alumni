@@ -1,26 +1,55 @@
 /**
- * Validates req.body against a Joi schema.
- * Strips unknown keys so clients cannot inject protected fields (e.g. role, isVerified).
+ * Validates req.body, req.query, or req.params using a Zod schema.
+ * Rejects invalid input and strips unknown fields to prevent injection/mass assignment.
  */
+function formatZodIssues(error) {
+  return error.issues.map((issue) => ({
+    field: issue.path.join('.'),
+    message: issue.message,
+  }));
+}
+
 export function validateBody(schema) {
   return (req, res, next) => {
-    const { error, value } = schema.validate(req.body, {
-      abortEarly: false,
-      stripUnknown: true,
-    });
-
-    if (error) {
+    const result = schema.safeParse(req.body);
+    if (!result.success) {
       return res.status(400).json({
         success: false,
-        message: 'Validation failed',
-        errors: error.details.map((detail) => ({
-          field: detail.path.join('.'),
-          message: detail.message,
-        })),
+        message: result.error.issues[0]?.message || 'Validation failed.',
+        errors: formatZodIssues(result.error),
       });
     }
+    req.body = result.data;
+    next();
+  };
+}
 
-    req.body = value;
+export function validateQuery(schema) {
+  return (req, res, next) => {
+    const result = schema.safeParse(req.query);
+    if (!result.success) {
+      return res.status(400).json({
+        success: false,
+        message: result.error.issues[0]?.message || 'Invalid query parameters.',
+        errors: formatZodIssues(result.error),
+      });
+    }
+    req.query = result.data;
+    next();
+  };
+}
+
+export function validateParams(schema) {
+  return (req, res, next) => {
+    const result = schema.safeParse(req.params);
+    if (!result.success) {
+      return res.status(400).json({
+        success: false,
+        message: result.error.issues[0]?.message || 'Invalid URL parameter.',
+        errors: formatZodIssues(result.error),
+      });
+    }
+    req.params = result.data;
     next();
   };
 }

@@ -1,64 +1,21 @@
 import mongoose from 'mongoose';
-import User from '../models/User.js';
+import User, { ACCOUNT_STATUSES, getEffectiveStatus } from '../models/User.js';
 import Event from '../models/Event.js';
 import News from '../models/News.js';
 import Gallery from '../models/Gallery.js';
 import Quote from '../models/Quote.js';
 import Contact from '../models/Contact.js';
+import Achiever from '../models/Achiever.js';
+import Job from '../models/Job.js';
+import ReferralRequest from '../models/ReferralRequest.js';
+import Session from '../models/Session.js';
 import EventRegistration from '../models/EventRegistration.js';
 import MentorshipRequest from '../models/MentorshipRequest.js';
 import Startup from '../models/Startup.js';
+import { buildCsvFromRecords, escapeRegex, validateAndNormalizeImage } from '../utils/security.js';
 
 function isValidId(id) {
   return mongoose.Types.ObjectId.isValid(id);
-}
-
-function escapeRegex(text) {
-  return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function escapeCsvCell(value) {
-  if (value === null || value === undefined) return '';
-  let str;
-  if (value instanceof Date) {
-    str = value.toISOString();
-  } else if (Array.isArray(value)) {
-    str = value.join('; ');
-  } else if (typeof value === 'object') {
-    str = value.toString ? value.toString() : JSON.stringify(value);
-  } else {
-    str = String(value);
-  }
-  // Guard against spreadsheet formula injection while keeping normal +91 phone numbers readable
-  if (/^[=@\t\r]/.test(str) || (/^[+-]/.test(str) && !/^[+-]?\d[\d\s()-]*$/.test(str))) {
-    str = `'${str}`;
-  }
-  if (/[",\n\r]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
-}
-
-function buildCsvFromRecords(records, preferredOrder) {
-  const excludedKeys = new Set(['password', '__v']);
-  const extraKeys = new Set();
-
-  for (const doc of records) {
-    for (const key of Object.keys(doc)) {
-      if (!excludedKeys.has(key) && !preferredOrder.includes(key)) {
-        extraKeys.add(key);
-      }
-    }
-  }
-
-  const columns = [...preferredOrder, ...Array.from(extraKeys)];
-  const headerLine = columns.map(escapeCsvCell).join(',');
-  const dataLines = records.map((doc) =>
-    columns.map((col) => escapeCsvCell(doc[col])).join(',')
-  );
-
-  // Prefix UTF-8 BOM so Microsoft Excel opens characters cleanly
-  return `\uFEFF${[headerLine, ...dataLines].join('\r\n')}`;
 }
 
 // 1. Dashboard Stats
@@ -76,17 +33,35 @@ export async function getDashboardStats(req, res, next) {
       totalMessages,
       totalStartups,
       pendingStartups,
+      totalJobs,
+      totalReferrals,
+      totalAchievers,
     ] = await Promise.all([
       User.countDocuments(),
       User.countDocuments({ role: 'alumni' }),
       User.countDocuments({ role: 'student' }),
-      User.countDocuments({ role: 'alumni', isVerified: true }),
-      User.countDocuments({ role: 'alumni', isVerified: false }),
+      User.countDocuments({
+        role: 'alumni',
+        $or: [
+          { accountStatus: 'Verified' },
+          { accountStatus: { $exists: false }, isVerified: true },
+        ],
+      }),
+      User.countDocuments({
+        role: 'alumni',
+        $or: [
+          { accountStatus: 'Pending' },
+          { accountStatus: { $exists: false }, isVerified: false },
+        ],
+      }),
       Event.countDocuments(),
       Event.countDocuments({ date: { $gte: now } }),
       Contact.countDocuments(),
       Startup.countDocuments(),
       Startup.countDocuments({ isApproved: false }),
+      Job.countDocuments(),
+      ReferralRequest.countDocuments(),
+      Achiever.countDocuments(),
     ]);
 
     res.json({
@@ -102,6 +77,9 @@ export async function getDashboardStats(req, res, next) {
         totalMessages,
         totalStartups,
         pendingStartups,
+        totalJobs,
+        totalReferrals,
+        totalAchievers,
       },
     });
   } catch (err) {
@@ -112,21 +90,125 @@ export async function getDashboardStats(req, res, next) {
 // 2. User / Alumni / Student Management
 export async function getAllUsers(req, res, next) {
   try {
-    const { role, verified, search } = req.query;
-    const filter = {};
+    const { role, verified, status, search } = req.query;
+    const andClauses = [];
 
     if (role && ['student', 'alumni', 'admin'].includes(role)) {
-      filter.role = role;
+      andClauses.push({ role });
     }
-    if (verified === 'true') filter.isVerified = true;
-    if (verified === 'false') filter.isVerified = false;
-    if (search && search.trim()) {
-      const rx = new RegExp(escapeRegex(search.trim()), 'i');
-      filter.$or = [{ name: rx }, { email: rx }, { department: rx }];
+    if (status && ACCOUNT_STATUSES.includes(status)) {
+      if (status === 'Verified') {
+        andClauses.push({
+          $or: [
+            { accountStatus: 'Verified' },
+            { accountStatus: { $exists: false }, isVerified: true },
+          ],
+        });
+      } else if (status === 'Pending') {
+        andClauses.push({
+          $or: [
+            { accountStatus: 'Pending' },
+            { accountStatus: { $exists: false }, isVerified: false },
+          ],
+        });
+      } else {
+        andClauses.push({ accountStatus: status });
+      }
+    } else if (verified === 'true') {
+      andClauses.push({
+        $or: [
+          { accountStatus: 'Verified' },
+          { accountStatus: { $exists: false }, isVerified: true },
+        ],
+      });
+    } else if (verified === 'false') {
+      andClauses.push({
+        $or: [
+          { accountStatus: 'Pending' },
+          { accountStatus: { $exists: false }, isVerified: false },
+        ],
+      });
     }
 
-    const users = await User.find(filter).select('-password').sort({ createdAt: -1 }).lean();
-    res.json({ success: true, data: users });
+    if (search && search.trim()) {
+      const rx = new RegExp(escapeRegex(search.trim().slice(0, 100)), 'i');
+      andClauses.push({
+        $or: [
+          { name: rx },
+          { email: rx },
+          { phone: rx },
+          { officialCollegeEmail: rx },
+          { officialCollegePhone: rx },
+          { department: rx },
+          { location: rx },
+          { company: rx },
+          { businessName: rx },
+        ],
+      });
+    }
+
+    const filter = andClauses.length === 0 ? {} : andClauses.length === 1 ? andClauses[0] : { $and: andClauses };
+
+    const users = await User.find(filter)
+      .select('-password')
+      .sort({ createdAt: -1 })
+      .limit(500)
+      .lean();
+
+    res.json({
+      success: true,
+      data: users.map((u) => {
+        const effStatus = getEffectiveStatus(u);
+        return { ...u, accountStatus: effStatus, isVerified: effStatus === 'Verified' };
+      }),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateUserStatus(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (!isValidId(id)) {
+      return res.status(400).json({ success: false, message: 'Invalid user ID.' });
+    }
+
+    const { accountStatus } = req.body;
+    if (!ACCOUNT_STATUSES.includes(accountStatus)) {
+      return res.status(400).json({ success: false, message: 'Invalid account status.' });
+    }
+
+    if (id === String(req.user._id) && accountStatus !== 'Verified') {
+      return res.status(400).json({
+        success: false,
+        message: 'You cannot revoke or suspend your own admin account.',
+      });
+    }
+
+    const user = await User.findByIdAndUpdate(
+      id,
+      {
+        accountStatus,
+        isVerified: accountStatus === 'Verified',
+      },
+      { new: true }
+    ).select('-password');
+
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+
+    // Revoke active sessions immediately when an account is suspended
+    if (accountStatus === 'Suspended') {
+      await Session.updateMany({ user: id, revokedAt: null }, { $set: { revokedAt: new Date() } });
+    }
+
+    res.json({
+      success: true,
+      message: `Account status updated to ${accountStatus}.`,
+      data: user,
+    });
   } catch (err) {
     next(err);
   }
@@ -140,9 +222,12 @@ export async function verifyUser(req, res, next) {
     }
 
     const isVerified = req.body.isVerified !== undefined ? Boolean(req.body.isVerified) : true;
-    const user = await User.findByIdAndUpdate(id, { isVerified }, { new: true }).select(
-      '-password'
-    );
+    const accountStatus = isVerified ? 'Verified' : 'Pending';
+    const user = await User.findByIdAndUpdate(
+      id,
+      { isVerified, accountStatus },
+      { new: true }
+    ).select('-password');
 
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found.' });
@@ -150,7 +235,7 @@ export async function verifyUser(req, res, next) {
 
     res.json({
       success: true,
-      message: isVerified ? 'Alumni account approved.' : 'Account set to unverified.',
+      message: isVerified ? 'Alumni account approved.' : 'Account set to Pending.',
       data: user,
     });
   } catch (err) {
@@ -177,10 +262,10 @@ export async function deleteUser(req, res, next) {
       return res.status(404).json({ success: false, message: 'User not found.' });
     }
 
-    // Clean up related records
     await Promise.all([
       EventRegistration.deleteMany({ user: id }),
       MentorshipRequest.deleteMany({ $or: [{ student: id }, { alumni: id }] }),
+      Session.deleteMany({ user: id }),
     ]);
 
     res.json({ success: true, message: 'Account deleted successfully.' });
@@ -192,7 +277,13 @@ export async function deleteUser(req, res, next) {
 // 3. Events CRUD
 export async function createEvent(req, res, next) {
   try {
-    const event = await Event.create(req.body);
+    const payload = { ...req.body };
+    if (payload.image !== undefined) {
+      const check = validateAndNormalizeImage(payload.image);
+      if (!check.valid) return res.status(400).json({ success: false, message: check.message });
+      payload.image = check.value ?? '';
+    }
+    const event = await Event.create(payload);
     res.status(201).json({ success: true, message: 'Event created.', data: event });
   } catch (err) {
     next(err);
@@ -204,7 +295,13 @@ export async function updateEvent(req, res, next) {
     if (!isValidId(req.params.id)) {
       return res.status(400).json({ success: false, message: 'Invalid event ID.' });
     }
-    const event = await Event.findByIdAndUpdate(req.params.id, req.body, {
+    const payload = { ...req.body };
+    if (payload.image !== undefined) {
+      const check = validateAndNormalizeImage(payload.image);
+      if (!check.valid) return res.status(400).json({ success: false, message: check.message });
+      payload.image = check.value ?? '';
+    }
+    const event = await Event.findByIdAndUpdate(req.params.id, payload, {
       new: true,
       runValidators: true,
     });
@@ -239,7 +336,7 @@ export async function getEventRegistrations(req, res, next) {
       return res.status(400).json({ success: false, message: 'Invalid event ID.' });
     }
     const registrations = await EventRegistration.find({ event: req.params.id })
-      .populate('user', 'name email role department graduationYear currentCourse currentYear')
+      .populate('user', 'name email phone officialCollegeEmail officialCollegePhone role department graduationYear currentCourse currentYear')
       .sort({ registrationDate: -1 })
       .lean();
 
@@ -252,7 +349,13 @@ export async function getEventRegistrations(req, res, next) {
 // 4. News CRUD
 export async function createNews(req, res, next) {
   try {
-    const item = await News.create(req.body);
+    const payload = { ...req.body };
+    if (payload.image !== undefined) {
+      const check = validateAndNormalizeImage(payload.image);
+      if (!check.valid) return res.status(400).json({ success: false, message: check.message });
+      payload.image = check.value ?? '';
+    }
+    const item = await News.create(payload);
     res.status(201).json({ success: true, message: 'News published.', data: item });
   } catch (err) {
     next(err);
@@ -264,7 +367,13 @@ export async function updateNews(req, res, next) {
     if (!isValidId(req.params.id)) {
       return res.status(400).json({ success: false, message: 'Invalid news ID.' });
     }
-    const item = await News.findByIdAndUpdate(req.params.id, req.body, {
+    const payload = { ...req.body };
+    if (payload.image !== undefined) {
+      const check = validateAndNormalizeImage(payload.image);
+      if (!check.valid) return res.status(400).json({ success: false, message: check.message });
+      payload.image = check.value ?? '';
+    }
+    const item = await News.findByIdAndUpdate(req.params.id, payload, {
       new: true,
       runValidators: true,
     });
@@ -295,7 +404,14 @@ export async function deleteNews(req, res, next) {
 // 5. Gallery CRUD
 export async function createGalleryItem(req, res, next) {
   try {
-    const item = await Gallery.create(req.body);
+    const check = validateAndNormalizeImage(req.body.image);
+    if (!check.valid || !check.value) {
+      return res.status(400).json({
+        success: false,
+        message: check.message || 'A valid image is required.',
+      });
+    }
+    const item = await Gallery.create({ ...req.body, image: check.value });
     res.status(201).json({ success: true, message: 'Photo added to gallery.', data: item });
   } catch (err) {
     next(err);
@@ -360,10 +476,65 @@ export async function deleteQuote(req, res, next) {
   }
 }
 
-// 7. Contact Messages
+// 7. Alumni Achievers CRUD
+export async function createAchiever(req, res, next) {
+  try {
+    const payload = { ...req.body };
+    if (payload.image !== undefined) {
+      const check = validateAndNormalizeImage(payload.image);
+      if (!check.valid) return res.status(400).json({ success: false, message: check.message });
+      payload.image = check.value ?? '';
+    }
+    const item = await Achiever.create(payload);
+    res.status(201).json({ success: true, message: 'Achiever added.', data: item });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateAchiever(req, res, next) {
+  try {
+    if (!isValidId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid achiever ID.' });
+    }
+    const payload = { ...req.body };
+    if (payload.image !== undefined) {
+      const check = validateAndNormalizeImage(payload.image);
+      if (!check.valid) return res.status(400).json({ success: false, message: check.message });
+      payload.image = check.value ?? '';
+    }
+    const item = await Achiever.findByIdAndUpdate(req.params.id, payload, {
+      new: true,
+      runValidators: true,
+    });
+    if (!item) {
+      return res.status(404).json({ success: false, message: 'Achiever not found.' });
+    }
+    res.json({ success: true, message: 'Achiever updated.', data: item });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteAchiever(req, res, next) {
+  try {
+    if (!isValidId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid achiever ID.' });
+    }
+    const item = await Achiever.findByIdAndDelete(req.params.id);
+    if (!item) {
+      return res.status(404).json({ success: false, message: 'Achiever not found.' });
+    }
+    res.json({ success: true, message: 'Achiever deleted.' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// 8. Contact Messages
 export async function getContacts(req, res, next) {
   try {
-    const messages = await Contact.find().sort({ createdAt: -1 }).lean();
+    const messages = await Contact.find().sort({ createdAt: -1 }).limit(300).lean();
     res.json({ success: true, data: messages });
   } catch (err) {
     next(err);
@@ -385,7 +556,7 @@ export async function deleteContact(req, res, next) {
   }
 }
 
-// 8. Admin-Only CSV Exports (existing alumni & student records)
+// 9. Admin-Only CSV Exports
 export async function exportAlumniCsv(req, res, next) {
   try {
     const records = await User.find({ role: 'alumni' })
@@ -397,25 +568,29 @@ export async function exportAlumniCsv(req, res, next) {
       '_id',
       'name',
       'email',
+      'phone',
       'role',
+      'accountStatus',
+      'isVerified',
       'department',
       'graduationYear',
       'location',
       'occupation',
       'designation',
       'company',
+      'businessName',
       'linkedin',
       'bio',
-      'isVerified',
       'isMentor',
-      'profileImage',
+      'showPhoneInDirectory',
+      'showEmailInDirectory',
       'createdAt',
       'updatedAt',
     ];
 
     const csv = buildCsvFromRecords(records, preferredOrder);
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="mit-alumni-records.csv"');
+    res.setHeader('Content-Disposition', 'attachment; filename="mitra-alumni-records.csv"');
     res.send(csv);
   } catch (err) {
     next(err);
@@ -433,6 +608,9 @@ export async function exportStudentsCsv(req, res, next) {
       '_id',
       'name',
       'email',
+      'phone',
+      'officialCollegeEmail',
+      'officialCollegePhone',
       'role',
       'department',
       'currentCourse',
@@ -440,15 +618,84 @@ export async function exportStudentsCsv(req, res, next) {
       'location',
       'linkedin',
       'bio',
-      'isVerified',
-      'profileImage',
+      'showOfficialContactToAlumni',
       'createdAt',
       'updatedAt',
     ];
 
     const csv = buildCsvFromRecords(records, preferredOrder);
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="mit-student-records.csv"');
+    res.setHeader('Content-Disposition', 'attachment; filename="mitra-student-records.csv"');
+    res.send(csv);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function exportJobsCsv(req, res, next) {
+  try {
+    const records = await Job.find().sort({ createdAt: -1 }).lean();
+    const preferredOrder = [
+      '_id',
+      'title',
+      'company',
+      'employmentType',
+      'workMode',
+      'location',
+      'salary',
+      'department',
+      'experienceRequired',
+      'requiredSkills',
+      'applicationDeadline',
+      'applyUrl',
+      'contactEmail',
+      'postedByName',
+      'postedByBatch',
+      'isActive',
+      'createdAt',
+    ];
+    const csv = buildCsvFromRecords(records, preferredOrder);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="mitra-jobs-records.csv"');
+    res.send(csv);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function exportReferralsCsv(req, res, next) {
+  try {
+    const records = await ReferralRequest.find()
+      .populate('job', 'title company location')
+      .sort({ createdAt: -1 })
+      .lean();
+    const flat = records.map((r) => ({
+      _id: r._id,
+      jobTitle: r.job?.title || '',
+      company: r.job?.company || '',
+      location: r.job?.location || '',
+      studentName: r.studentName,
+      studentEmail: r.studentEmail,
+      phone: r.phone || '',
+      message: r.message,
+      status: r.status,
+      createdAt: r.createdAt,
+    }));
+    const preferredOrder = [
+      '_id',
+      'jobTitle',
+      'company',
+      'location',
+      'studentName',
+      'studentEmail',
+      'phone',
+      'status',
+      'message',
+      'createdAt',
+    ];
+    const csv = buildCsvFromRecords(flat, preferredOrder);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="mitra-referral-requests.csv"');
     res.send(csv);
   } catch (err) {
     next(err);

@@ -6,7 +6,7 @@ export default function PresidentPortrait({ compact = false }) {
       <img
         src={PRESIDENT_PROFILE.photoUrl}
         alt={PRESIDENT_PROFILE.name}
-        className={`rounded-xl object-cover object-top shadow-md border border-slate-200 ${
+        className={`rounded-2xl object-cover object-top shadow-card-hover border-2 border-[#009688]/30 ${
           compact ? 'w-32 h-36' : 'w-full aspect-[4/5] max-w-xs'
         }`}
       />
@@ -15,21 +15,21 @@ export default function PresidentPortrait({ compact = false }) {
 
   return (
     <div
-      className={`rounded-xl bg-gradient-to-br from-navy-900 via-navy-800 to-navy-700 text-white flex flex-col items-center justify-center text-center border border-navy-700 shadow-md ${
+      className={`rounded-2xl bg-gradient-to-br from-[#2C3E50] via-[#264b5d] to-[#009688] text-white flex flex-col items-center justify-center text-center border border-[#2C3E50]/20 shadow-card-hover ${
         compact ? 'w-32 h-36 p-3' : 'w-full aspect-[4/5] max-w-xs p-6'
       }`}
     >
       <div
-        className={`rounded-full bg-white/10 border border-white/25 flex items-center justify-center font-serif font-semibold text-white mb-3 ${
+        className={`rounded-full bg-white/15 border-2 border-[#FF6600]/80 flex items-center justify-center font-display font-bold text-white mb-3 shadow-inner ${
           compact ? 'w-14 h-14 text-lg' : 'w-24 h-24 text-3xl'
         }`}
       >
-        RG
+        {PRESIDENT_PROFILE.initials || 'RG'}
       </div>
       {!compact && (
         <>
-          <p className="font-serif font-semibold text-lg leading-tight">{PRESIDENT_PROFILE.name}</p>
-          <p className="text-xs text-skyaccent-200 mt-1">President</p>
+          <p className="font-display font-bold text-lg leading-tight">{PRESIDENT_PROFILE.name}</p>
+          <p className="font-cursive text-xl text-[#ffc79d] mt-1">President, MITRA</p>
         </>
       )}
     </div>

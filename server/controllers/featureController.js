@@ -67,10 +67,13 @@ export async function getMentors(req, res, next) {
   try {
     const mentors = await User.find({
       role: 'alumni',
-      isVerified: true,
       isMentor: true,
+      $or: [
+        { accountStatus: 'Verified' },
+        { accountStatus: { $exists: false }, isVerified: true },
+      ],
     })
-      .select('name profileImage department graduationYear company designation linkedin bio')
+      .select('name profileImage department graduationYear location occupation company businessName designation linkedin bio')
       .sort({ graduationYear: -1, name: 1 })
       .lean();
 
@@ -94,8 +97,11 @@ export async function createMentorshipRequest(req, res, next) {
     const mentor = await User.findOne({
       _id: alumniId,
       role: 'alumni',
-      isVerified: true,
       isMentor: true,
+      $or: [
+        { accountStatus: 'Verified' },
+        { accountStatus: { $exists: false }, isVerified: true },
+      ],
     });
 
     if (!mentor) {

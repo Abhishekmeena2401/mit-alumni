@@ -1,20 +1,39 @@
 import { useState, useEffect } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X, ShieldCheck, UserCircle2, LogOut } from 'lucide-react';
+import {
+  Menu,
+  X,
+  ShieldCheck,
+  UserCircle2,
+  LogOut,
+  LogIn,
+  Users,
+  Rocket,
+  Briefcase,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { SITE_LOGO_PATH, SITE_LOGO_ALT } from '../data/siteConfig';
+import {
+  NAVBAR_LOGO_PATH,
+  NAVBAR_LOGO_ALT,
+  SITE_BRAND,
+  SITE_LOGO_PATH,
+  SITE_LOGO_ALT,
+} from '../data/siteConfig';
 
-const NAV_LINKS = [
-  { label: 'Home', to: '/' },
-  { label: 'About Us', to: '/about' },
-  { label: 'Alumni', to: '/alumni' },
-  { label: 'Events', to: '/events' },
-  { label: 'News', to: '/news' },
-  { label: 'Gallery', to: '/gallery' },
-  { label: 'Mentorship', to: '/mentorship' },
-  { label: 'Incubation & Startups', to: '/incubation' },
-  { label: 'Contact', to: '/contact' },
+const HOME_LINK = { label: 'Home', to: '/' };
+
+const CORE_MODULES = [
+  { label: 'Alumni', to: '/alumni', icon: Users },
+  { label: 'Incubation & Startups', to: '/incubation', icon: Rocket },
+  { label: 'Jobs & Referrals', to: '/jobs', icon: Briefcase },
 ];
+
+const SECONDARY_LINKS = [
+  { label: 'Events', to: '/events' },
+  { label: 'Gallery', to: '/gallery' },
+];
+
+const MOBILE_ALL_LINKS = [HOME_LINK, ...CORE_MODULES, ...SECONDARY_LINKS];
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -28,7 +47,7 @@ export default function Navbar() {
   }, [location.pathname]);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
+    const onScroll = () => setScrolled(window.scrollY > 8);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
@@ -39,170 +58,234 @@ export default function Navbar() {
   };
 
   return (
-    <header
-      className={`sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md transition-shadow duration-200 ${
-        scrolled ? 'shadow-sm border-b border-slate-200' : 'border-b border-slate-100'
-      }`}
-    >
-      {/* Top institutional strip */}
-      <div className="bg-navy-900 text-white/90 text-xs">
-        <div className="container-page flex items-center justify-between py-1.5 gap-4">
-          <span className="truncate">
-            Malwa Institute of Technology, Indore — Alumni Association Portal
-          </span>
-          {isAdmin && (
-            <Link
-              to="/admin"
-              className="hidden sm:inline-flex items-center gap-1 text-skyaccent-200 hover:text-white transition-colors shrink-0"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              Admin Dashboard
-            </Link>
-          )}
+    <header className="w-full bg-white">
+      {/* Row 1: Clean, Balanced Branding Header (no full-form subtitle line) */}
+      <div className="bg-white border-b border-[#2C3E50]/10">
+        <div className="container-page py-3.5 sm:py-4 grid grid-cols-[auto_1fr_auto] items-center gap-4">
+          {/* Left: MITRA Logo */}
+          <Link to="/" className="flex items-center shrink-0 group">
+            <img
+              src={NAVBAR_LOGO_PATH}
+              alt={NAVBAR_LOGO_ALT}
+              className="h-11 sm:h-14 md:h-16 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03]"
+            />
+          </Link>
+
+          {/* Center: Clean MITRA Wordmark + Subtitle */}
+          <Link to="/" className="text-center justify-self-center group px-2">
+            <div className="flex flex-col items-center leading-none">
+              <span className="font-display text-2xl sm:text-3xl md:text-[2.15rem] font-extrabold tracking-[0.14em] text-[#2C3E50] group-hover:text-[#009688] transition-colors">
+                {SITE_BRAND.shortName}
+              </span>
+              <span className="mt-1.5 text-[11px] sm:text-xs md:text-sm font-secondary font-semibold tracking-[0.06em] text-[#009688]">
+                {SITE_BRAND.subtitle}
+              </span>
+            </div>
+          </Link>
+
+          {/* Right: Balanced MIT Emblem */}
+          <div className="flex items-center justify-end shrink-0">
+            <img
+              src={SITE_LOGO_PATH}
+              alt={SITE_LOGO_ALT}
+              className="h-10 sm:h-12 md:h-14 w-auto object-contain"
+            />
+          </div>
         </div>
       </div>
 
-      {/* Main navbar */}
-      <nav className="container-page flex items-center justify-between h-16 md:h-20 gap-4">
-        <Link to="/" className="flex items-center gap-3 shrink-0 group">
-          <img
-            src={SITE_LOGO_PATH}
-            alt={SITE_LOGO_ALT}
-            className="h-10 md:h-12 w-auto object-contain"
-          />
-          <div className="hidden sm:block leading-tight border-l border-slate-200 pl-3">
-            <p className="font-serif font-semibold text-navy-900 text-sm md:text-base tracking-tight group-hover:text-skyaccent-700 transition-colors">
-              MIT Alumni Association
-            </p>
-            <p className="text-[11px] uppercase tracking-wider text-slate-500">
-              Indore 
-            </p>
-          </div>
-        </Link>
+      {/* Row 2: Centered Professional Sticky Navbar below the Branding Section */}
+      <div
+        className={`sticky top-0 z-40 w-full bg-[#2C3E50] text-white border-b border-[#223140] transition-shadow duration-200 ${
+          scrolled ? 'shadow-lg' : 'shadow-sm'
+        }`}
+      >
+        <nav
+          aria-label="Primary navigation"
+          className="container-page h-14 flex items-center justify-between lg:grid lg:grid-cols-[1fr_auto_1fr] gap-3"
+        >
+          {/* Left spacer on desktop keeps nav links dead-center */}
+          <div className="hidden lg:block" aria-hidden="true" />
 
-        {/* Desktop links */}
-        <div className="hidden xl:flex items-center gap-0.5">
-          {NAV_LINKS.map((link) => (
+          {/* Desktop Centered Nav Links — Exact order: Home | [Alumni · Incubation & Startups · Jobs & Referrals] | Events | Gallery */}
+          <div className="hidden lg:flex items-center justify-center gap-1">
+            {/* 1. Home */}
             <NavLink
-              key={link.to}
-              to={link.to}
-              end={link.to === '/'}
+              to={HOME_LINK.to}
+              end
               className={({ isActive }) =>
-                `px-2.5 py-2 rounded-md text-[13px] font-medium whitespace-nowrap transition-colors ${
+                `px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${
                   isActive
-                    ? 'text-skyaccent-700 bg-skyaccent-50'
-                    : 'text-slate-700 hover:text-navy-900 hover:bg-slate-50'
+                    ? 'bg-[#009688] text-white shadow-sm'
+                    : 'text-slate-100 hover:text-white hover:bg-white/10'
                 }`
               }
             >
-              {link.label}
+              {HOME_LINK.label}
             </NavLink>
-          ))}
-        </div>
 
-        {/* Desktop auth buttons */}
-        <div className="hidden md:flex items-center gap-2 shrink-0">
-          {isAuthenticated ? (
-            <>
-              <Link to="/profile" className="btn-outline py-2 px-3.5">
-                <UserCircle2 className="w-4 h-4" />
-                {user?.name?.split(' ')[0] || 'Profile'}
-              </Link>
-              {isAdmin && (
-                <Link to="/admin" className="btn-primary py-2 px-3.5">
-                  Admin
-                </Link>
-              )}
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors"
-                title="Log out"
-                aria-label="Log out"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            </>
-          ) : (
-            <>
-              <Link
-                to="/login"
-                className="px-3.5 py-2 text-sm font-medium text-navy-900 hover:text-skyaccent-700 transition-colors"
-              >
-                Log In
-              </Link>
-              <Link to="/signup" className="btn-primary py-2 px-4">
-                Join Network
-              </Link>
-            </>
-          )}
-        </div>
+            {/* Visually Grouped 3 Main Modules */}
+            <div className="flex items-center gap-1 mx-2 px-1.5 py-1 rounded-xl bg-white/10 border border-white/15">
+              {CORE_MODULES.map((link) => {
+                const Icon = link.icon;
+                return (
+                  <NavLink
+                    key={link.to}
+                    to={link.to}
+                    className={({ isActive }) =>
+                      `inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-sm font-semibold whitespace-nowrap transition-all ${
+                        isActive
+                          ? 'bg-[#FF6600] text-white shadow-sm'
+                          : 'text-white hover:bg-white/15'
+                      }`
+                    }
+                  >
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
+                    <span>{link.label}</span>
+                  </NavLink>
+                );
+              })}
+            </div>
 
-        {/* Mobile menu button */}
-        <button
-          type="button"
-          onClick={() => setMobileOpen((open) => !open)}
-          aria-label="Toggle navigation menu"
-          aria-expanded={mobileOpen}
-          className="xl:hidden inline-flex items-center justify-center p-2 rounded-lg text-slate-700 hover:bg-slate-100 transition-colors"
-        >
-          {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-        </button>
-      </nav>
-
-      {/* Mobile drawer */}
-      {mobileOpen && (
-        <div className="xl:hidden border-t border-slate-200 bg-white animate-fade-in">
-          <div className="container-page py-4 space-y-1">
-            {NAV_LINKS.map((link) => (
+            {/* 5. Events & 6. Gallery */}
+            {SECONDARY_LINKS.map((link) => (
               <NavLink
                 key={link.to}
                 to={link.to}
-                end={link.to === '/'}
                 className={({ isActive }) =>
-                  `block px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  `px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${
                     isActive
-                      ? 'bg-skyaccent-50 text-skyaccent-700'
-                      : 'text-slate-700 hover:bg-slate-50 hover:text-navy-900'
+                      ? 'bg-[#009688] text-white shadow-sm'
+                      : 'text-slate-100 hover:text-white hover:bg-white/10'
                   }`
                 }
               >
                 {link.label}
               </NavLink>
             ))}
-            <div className="pt-3 mt-3 border-t border-slate-100 flex flex-col sm:flex-row gap-2">
-              {isAuthenticated ? (
-                <>
-                  <Link to="/profile" className="btn-outline w-full sm:w-auto">
-                    My Profile
-                  </Link>
-                  {isAdmin && (
-                    <Link to="/admin" className="btn-primary w-full sm:w-auto">
-                      Admin Dashboard
-                    </Link>
-                  )}
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="btn-outline w-full sm:w-auto text-rose-600 border-rose-200"
+          </div>
+
+          {/* Mobile left label */}
+          <div className="lg:hidden text-xs font-semibold text-[#92dad2] uppercase tracking-[0.14em]">
+            Navigation
+          </div>
+
+          {/* Right Side: Login / Account Controls */}
+          <div className="hidden md:flex items-center justify-end gap-2 shrink-0">
+            {isAuthenticated ? (
+              <>
+                <Link
+                  to="/profile"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white/10 border border-white/20 text-white text-sm font-semibold hover:bg-white/20 transition-colors"
+                >
+                  <UserCircle2 className="w-4 h-4 text-[#92dad2]" />
+                  <span>{user?.name?.split(' ')[0] || 'Profile'}</span>
+                </Link>
+                {isAdmin && (
+                  <Link
+                    to="/admin"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#009688] text-white text-sm font-semibold hover:bg-[#007c70] transition-colors"
                   >
-                    Log Out
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link to="/login" className="btn-outline w-full sm:w-auto">
-                    Log In
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>Admin</span>
                   </Link>
-                  <Link to="/signup" className="btn-primary w-full sm:w-auto">
-                    Join Network
+                )}
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="p-2 rounded-lg text-slate-200 hover:text-white hover:bg-rose-500/80 transition-colors"
+                  title="Log out"
+                  aria-label="Log out"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </>
+            ) : (
+              <Link
+                to="/login"
+                className="inline-flex items-center gap-1.5 px-5 py-1.5 rounded-lg bg-[#FF6600] text-white text-sm font-semibold shadow-sm hover:bg-[#e65c00] transition-colors"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>Login</span>
+              </Link>
+            )}
+          </div>
+
+          {/* Mobile Menu Toggle */}
+          <button
+            type="button"
+            onClick={() => setMobileOpen((open) => !open)}
+            aria-label="Toggle navigation menu"
+            aria-expanded={mobileOpen}
+            className="lg:hidden inline-flex items-center justify-center p-2 rounded-lg text-white hover:bg-white/10 transition-colors"
+          >
+            {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
+        </nav>
+
+        {/* Mobile Drawer */}
+        {mobileOpen && (
+          <div className="lg:hidden border-t border-white/10 bg-[#223140] animate-fade-in shadow-xl">
+            <div className="container-page py-4 space-y-1.5">
+              {MOBILE_ALL_LINKS.map((link) => {
+                const Icon = link.icon;
+                const isCore = Boolean(Icon);
+                return (
+                  <NavLink
+                    key={link.to}
+                    to={link.to}
+                    end={link.to === '/'}
+                    className={({ isActive }) =>
+                      `flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                        isActive
+                          ? isCore
+                            ? 'bg-[#FF6600] text-white'
+                            : 'bg-[#009688] text-white'
+                          : isCore
+                          ? 'bg-white/10 text-white hover:bg-white/20'
+                          : 'text-slate-100 hover:bg-white/10'
+                      }`
+                    }
+                  >
+                    {Icon && <Icon className="w-4 h-4 shrink-0" />}
+                    <span>{link.label}</span>
+                  </NavLink>
+                );
+              })}
+
+              <div className="pt-3 mt-3 border-t border-white/15 flex flex-col sm:flex-row gap-2">
+                {isAuthenticated ? (
+                  <>
+                    <Link to="/profile" className="btn-outline-light w-full sm:w-auto">
+                      <UserCircle2 className="w-4 h-4" />
+                      My Profile
+                    </Link>
+                    {isAdmin && (
+                      <Link to="/admin" className="btn-primary w-full sm:w-auto">
+                        <ShieldCheck className="w-4 h-4" />
+                        Admin Dashboard
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="btn-outline-light w-full sm:w-auto border-rose-300/60 text-rose-100 hover:bg-rose-600 hover:text-white"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      Logout
+                    </button>
+                  </>
+                ) : (
+                  <Link to="/login" className="btn-accent w-full sm:w-auto">
+                    <LogIn className="w-4 h-4" />
+                    Login
                   </Link>
-                </>
-              )}
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </header>
   );
 }

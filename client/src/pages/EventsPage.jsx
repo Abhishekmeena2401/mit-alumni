@@ -66,7 +66,7 @@ export default function EventsPage() {
 
   return (
     <div className="bg-slate-50 min-h-[calc(100vh-12rem)]">
-      <section className="bg-navy-900 text-white py-12 sm:py-14">
+      <section className="page-banner">
         <div className="container-page space-y-3">
           <p className="text-xs font-semibold uppercase tracking-widest text-skyaccent-300">
             Events & Reunions

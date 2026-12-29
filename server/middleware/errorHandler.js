@@ -32,7 +32,13 @@ export function errorHandler(err, req, res, _next) {
   // Oversized JSON payload (e.g. large pitch deck file)
   if (err.type === 'entity.too.large' || err.status === 413) {
     statusCode = 413;
-    message = 'Uploaded file is too large. Please upload a file smaller than 2 MB or share a link.';
+    message = 'Uploaded file is too large. Please upload a file smaller than 1.5 MB.';
+  }
+
+  // CORS rejection
+  if (err.message === 'Not allowed by CORS') {
+    statusCode = 403;
+    message = 'Origin not permitted by CORS policy.';
   }
 
   // JWT errors
