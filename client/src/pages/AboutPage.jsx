@@ -202,9 +202,12 @@ export default function AboutPage() {
             </div>
           </div>
 
-          {/* Secretary's Message */}
+          {/* Secretary */}
           <div id="secretary" className="scroll-mt-24">
-            <SectionHeader eyebrow="Leadership" title="Secretary’s Message" />
+            <SectionHeader
+              eyebrow="Leadership"
+              title={SECRETARY_PROFILE.message ? 'Secretary’s Message' : 'Secretary'}
+            />
             <div className="card p-6 sm:p-10 grid md:grid-cols-12 gap-8 lg:gap-12 items-start">
               <div className="md:col-span-4 flex flex-col items-center">
                 {SECRETARY_PROFILE.photoUrl ? (
@@ -219,7 +222,7 @@ export default function AboutPage() {
                       {SECRETARY_PROFILE.initials}
                     </div>
                     <p className="font-display font-semibold text-base leading-tight">
-                      Photograph Placeholder
+                      {SECRETARY_PROFILE.isDraft ? 'Photograph Placeholder' : SECRETARY_PROFILE.name}
                     </p>
                     <p className="text-xs text-sky-100 mt-1">Secretary</p>
                   </div>
@@ -228,7 +231,9 @@ export default function AboutPage() {
               <div className="md:col-span-8 space-y-5">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span className="badge-navy">Office Bearer</span>
-                  <span className="badge-sample">To Be Confirmed</span>
+                  {SECRETARY_PROFILE.isDraft && (
+                    <span className="badge-sample">To Be Confirmed</span>
+                  )}
                 </div>
                 <div>
                   <h3 className="font-display text-2xl sm:text-3xl font-bold text-navy-900">
@@ -237,9 +242,21 @@ export default function AboutPage() {
                   <p className="text-blue-700 font-semibold mt-1">{SECRETARY_PROFILE.role}</p>
                 </div>
                 <p className="text-slate-600 leading-relaxed">{SECRETARY_PROFILE.introduction}</p>
-                <blockquote className="border-l-4 border-sky-500 bg-sky-50/70 rounded-r-xl px-5 py-4 text-navy-900 italic leading-relaxed">
-                  “{SECRETARY_PROFILE.message}”
-                </blockquote>
+                {SECRETARY_PROFILE.highlights?.length > 0 && (
+                  <ul className="space-y-2.5">
+                    {SECRETARY_PROFILE.highlights.map((item) => (
+                      <li key={item} className="flex items-start gap-2.5 text-slate-600 leading-relaxed">
+                        <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0 mt-1" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {SECRETARY_PROFILE.message && (
+                  <blockquote className="border-l-4 border-sky-500 bg-sky-50/70 rounded-r-xl px-5 py-4 text-navy-900 italic leading-relaxed">
+                    “{SECRETARY_PROFILE.message}”
+                  </blockquote>
+                )}
               </div>
             </div>
           </div>
@@ -249,7 +266,7 @@ export default function AboutPage() {
             <SectionHeader
               eyebrow="Committee"
               title="Other Office Bearers & Members"
-              description="Office bearer placeholders to be updated with confirmed names and photographs."
+              description="Office bearers and committee members of the MITRA alumni association."
             />
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {OTHER_MEMBERS.map((member) => (

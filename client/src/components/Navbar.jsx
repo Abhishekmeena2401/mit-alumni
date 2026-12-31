@@ -21,6 +21,7 @@ import {
 } from '../data/siteConfig';
 
 const HOME_LINK = { label: 'Home', to: '/' };
+const ABOUT_LINK = { label: 'About', to: '/about' };
 
 const CORE_MODULES = [
   { label: 'Alumni', to: '/alumni', icon: Users },
@@ -33,7 +34,7 @@ const SECONDARY_LINKS = [
   { label: 'Gallery', to: '/gallery' },
 ];
 
-const MOBILE_ALL_LINKS = [HOME_LINK, ...CORE_MODULES, ...SECONDARY_LINKS];
+const MOBILE_ALL_LINKS = [HOME_LINK, ABOUT_LINK, ...CORE_MODULES, ...SECONDARY_LINKS];
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -107,7 +108,7 @@ export default function Navbar() {
           {/* Left spacer on desktop keeps nav links dead-center */}
           <div className="hidden lg:block" aria-hidden="true" />
 
-          {/* Desktop Centered Nav Links — Exact order: Home | [Alumni · Incubation & Startups · Jobs & Referrals] | Events | Gallery */}
+          {/* Desktop Centered Nav Links — Exact order: Home | About | [Alumni · Incubation & Startups · Jobs & Referrals] | Events | Gallery */}
           <div className="hidden lg:flex items-center justify-center gap-1">
             {/* 1. Home */}
             <NavLink
@@ -122,6 +123,20 @@ export default function Navbar() {
               }
             >
               {HOME_LINK.label}
+            </NavLink>
+
+            {/* 2. About */}
+            <NavLink
+              to={ABOUT_LINK.to}
+              className={({ isActive }) =>
+                `px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${
+                  isActive
+                    ? 'bg-[#009688] text-white shadow-sm'
+                    : 'text-slate-100 hover:text-white hover:bg-white/10'
+                }`
+              }
+            >
+              {ABOUT_LINK.label}
             </NavLink>
 
             {/* Visually Grouped 3 Main Modules */}

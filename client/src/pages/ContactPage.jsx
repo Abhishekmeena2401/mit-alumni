@@ -111,16 +111,20 @@ export default function ContactPage() {
                       {item.display}
                     </a>
                   ))}
-                  <p className="font-semibold text-navy-900 pt-2">Telephone</p>
-                  {CONTACT_INFO.telephoneNumbers.map((item) => (
-                    <a
-                      key={item.display}
-                      href={item.href}
-                      className="block hover:text-skyaccent-700 transition-colors"
-                    >
-                      {item.display}
-                    </a>
-                  ))}
+                  {CONTACT_INFO.telephoneNumbers.length > 0 && (
+                    <>
+                      <p className="font-semibold text-navy-900 pt-2">Telephone</p>
+                      {CONTACT_INFO.telephoneNumbers.map((item) => (
+                        <a
+                          key={item.display}
+                          href={item.href}
+                          className="block hover:text-skyaccent-700 transition-colors"
+                        >
+                          {item.display}
+                        </a>
+                      ))}
+                    </>
+                  )}
                 </div>
               </div>
             </div>

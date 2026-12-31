@@ -31,13 +31,10 @@ export const CONTACT_INFO = {
   address: 'Indore-Dewas Bypass Road, Gram Nipaniya, Indore (M.P.) - 452016',
   mapsUrl: 'https://maps.app.goo.gl/AfpdhR46acVf9Diz7',
   mobileNumbers: [
-    { display: '+91 95227 22722', href: 'tel:+919522722722' },
-    { display: '+91 81090 10965', href: 'tel:+918109010965' },
+    { display: '+91 80077 22222', href: 'tel:+918007722222' },
+    { display: '+91 99818 83336', href: 'tel:+919981883336' },
   ],
-  telephoneNumbers: [
-    { display: '0731-2810001-8', href: 'tel:07312810001' },
-    { display: '0731-2810005', href: 'tel:07312810005' },
-  ],
+  telephoneNumbers: [],
   email: 'alumni@mitindore.in',
 };
 

@@ -93,7 +93,7 @@ export const PRESIDENT_PROFILE = {
   initials: 'RG',
   role: 'President, MITRA — MIT Alumni Association',
   location: 'Indore, Madhya Pradesh',
-  photoUrl: null, // Place approved photo at /assets/president/rahul-gupta.jpg
+  photoUrl: '/assets/president/rahul-gupta.jpg',
   expectedPhotoPath: 'client/public/assets/president/rahul-gupta.jpg',
   isDraft: false,
   bioParagraphs: [
@@ -117,18 +117,38 @@ export const PRESIDENT_PROFILE = {
 };
 
 export const SECRETARY_PROFILE = {
-  name: 'Secretary Name (To Be Confirmed)',
-  initials: 'SC',
-  role: 'Secretary, MIT Alumni Association',
-  photoUrl: null,
-  isDraft: true,
+  name: 'Akash Joshi',
+  initials: 'AJ',
+  role: 'Secretary, MITRA — MIT Alumni Association',
+  photoUrl: '/assets/secretary/akash-joshi.jpg',
+  isDraft: false,
   introduction:
-    'Introduction for the Secretary of the MIT Alumni Association. Confirmed biography and background details will be updated here once finalized.',
-  message:
-    'Message from the Secretary highlighting coordination between alumni chapters, student initiatives, association events, and community outreach.',
+    'Akash Joshi is a TEDx Speaker, National Award-Winning Entrepreneur and Times 40 Under 40 honouree, with 15+ years of business leadership experience.',
+  highlights: [
+    'A ₹100+ Crore Business Leader with experience in building, managing and scaling large businesses.',
+    'Founder of Five Ventures, including Grawish and IMAST Operations, across multiple industries.',
+    'An Angel Investor in 10+ Companies, passionate about nurturing startups and emerging entrepreneurs.',
+  ],
+  message: '',
 };
 
 export const OTHER_MEMBERS = [
+  {
+    id: 'member-ashish-bajaj',
+    name: 'Ashish Bajaj',
+    initials: 'AB',
+    designation: 'Designation to be updated',
+    photoUrl: null,
+    note: 'Designation and profile details will be added soon.',
+  },
+  {
+    id: 'member-vivek-dwivedi',
+    name: 'Vivek Dwivedi',
+    initials: 'VD',
+    designation: 'Designation to be updated',
+    photoUrl: null,
+    note: 'Designation and profile details will be added soon.',
+  },
   {
     id: 'member-1',
     name: 'Vice President Name (To Be Confirmed)',
