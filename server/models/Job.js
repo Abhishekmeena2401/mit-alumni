@@ -80,6 +80,12 @@ const jobSchema = new mongoose.Schema(
       maxlength: 180,
       default: '',
     },
+    contactPhone: {
+      type: String,
+      trim: true,
+      maxlength: 30,
+      default: '',
+    },
     postedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

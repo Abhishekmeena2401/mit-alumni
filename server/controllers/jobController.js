@@ -7,11 +7,20 @@ function isValidId(id) {
   return mongoose.Types.ObjectId.isValid(id);
 }
 
-function serializeJob(job) {
+function serializeJob(job, keepPostedBy = false) {
   const now = new Date();
   const isExpired = Boolean(job.applicationDeadline && new Date(job.applicationDeadline) < now);
+  const postedByObj =
+    job.postedBy && typeof job.postedBy === 'object' && job.postedBy._id
+      ? job.postedBy
+      : null;
+  const effectiveContactEmail = job.contactEmail || postedByObj?.email || '';
+  const effectiveContactPhone = job.contactPhone || '';
   return {
     ...job,
+    postedBy: keepPostedBy ? job.postedBy : postedByObj ? postedByObj._id : job.postedBy,
+    contactEmail: effectiveContactEmail,
+    contactPhone: effectiveContactPhone,
     isExpired,
   };
 }
@@ -76,6 +85,7 @@ export async function getJobs(req, res, next) {
 
     const [jobs, total] = await Promise.all([
       Job.find(queryFilter)
+        .populate('postedBy', 'email')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
@@ -106,7 +116,9 @@ export async function getJobById(req, res, next) {
       return res.status(400).json({ success: false, message: 'Invalid job ID.' });
     }
 
-    const job = await Job.findOne({ _id: id, isActive: true }).lean();
+    const job = await Job.findOne({ _id: id, isActive: true })
+      .populate('postedBy', 'email')
+      .lean();
     if (!job) {
       return res.status(404).json({ success: false, message: 'Job listing not found.' });
     }
@@ -135,7 +147,7 @@ export async function getMyJobs(req, res, next) {
     res.json({
       success: true,
       data: jobs.map((j) => ({
-        ...serializeJob(j),
+        ...serializeJob(j, true),
         referralCount: countMap.get(String(j._id)) || 0,
       })),
     });
@@ -161,6 +173,7 @@ export async function createJob(req, res, next) {
       applicationDeadline,
       applyUrl,
       contactEmail,
+      contactPhone,
       postedByName,
       postedByBatch,
       isActive,
@@ -180,6 +193,7 @@ export async function createJob(req, res, next) {
       applicationDeadline: applicationDeadline || null,
       applyUrl: applyUrl || '',
       contactEmail: contactEmail || '',
+      contactPhone: contactPhone || '',
       postedBy: req.user._id,
       postedByName: postedByName?.trim() || req.user.name,
       postedByBatch:
@@ -233,6 +247,7 @@ export async function updateJob(req, res, next) {
       'applicationDeadline',
       'applyUrl',
       'contactEmail',
+      'contactPhone',
       'isActive',
     ];
     for (const field of allowedFields) {
@@ -294,7 +309,9 @@ export async function submitReferralRequest(req, res, next) {
       return res.status(400).json({ success: false, message: 'Invalid job ID.' });
     }
 
-    const job = await Job.findOne({ _id: id, isActive: true }).lean();
+    const job = await Job.findOne({ _id: id, isActive: true })
+      .populate('postedBy', 'email')
+      .lean();
     if (!job) {
       return res.status(404).json({ success: false, message: 'Job listing not found.' });
     }
@@ -425,7 +442,7 @@ export async function getAllJobsAdmin(req, res, next) {
     res.json({
       success: true,
       data: jobs.map((j) => ({
-        ...serializeJob(j),
+        ...serializeJob(j, true),
         referralCount: countMap.get(String(j._id)) || 0,
       })),
     });

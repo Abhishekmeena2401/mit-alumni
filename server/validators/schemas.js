@@ -239,6 +239,7 @@ export const jobSchema = z.object({
     .refine((v) => v !== 'INVALID', 'Invalid application deadline date.'),
   applyUrl: optionalUrl,
   contactEmail: optionalEmail,
+  contactPhone: optionalPhone,
   postedByName: z.string().trim().max(120).optional(),
   postedByBatch: z.string().trim().max(40).optional(),
   isActive: z.boolean().optional().default(true),

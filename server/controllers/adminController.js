@@ -649,6 +649,7 @@ export async function exportJobsCsv(req, res, next) {
       'applicationDeadline',
       'applyUrl',
       'contactEmail',
+      'contactPhone',
       'postedByName',
       'postedByBatch',
       'isActive',

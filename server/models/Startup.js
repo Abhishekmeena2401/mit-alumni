@@ -31,6 +31,25 @@ const startupSchema = new mongoose.Schema(
       trim: true,
       maxlength: 120,
     },
+    contactEmail: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      maxlength: 180,
+      default: '',
+    },
+    contactPhone: {
+      type: String,
+      trim: true,
+      maxlength: 30,
+      default: '',
+    },
+    websiteUrl: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: '',
+    },
     category: {
       type: String,
       required: [true, 'Category is required'],

@@ -80,6 +80,9 @@ function formatStartupSummary(doc) {
     _id: doc._id,
     projectName: doc.projectName,
     founderName: doc.founderName,
+    contactEmail: doc.contactEmail || '',
+    contactPhone: doc.contactPhone || '',
+    websiteUrl: doc.websiteUrl || '',
     category: doc.category,
     problemStatement: doc.problemStatement,
     proposedSolution: doc.proposedSolution,
@@ -133,7 +136,7 @@ export async function getApprovedStartups(req, res, next) {
     }
 
     const startups = await Startup.find(filter)
-      .populate('submittedBy', 'name department currentCourse currentYear')
+      .populate('submittedBy', 'name role department currentCourse currentYear graduationYear')
       .sort({ createdAt: -1 })
       .lean();
 
@@ -155,7 +158,7 @@ export async function getStartupById(req, res, next) {
     }
 
     const startup = await Startup.findById(id)
-      .populate('submittedBy', 'name department currentCourse currentYear')
+      .populate('submittedBy', 'name role department currentCourse currentYear graduationYear')
       .lean();
 
     if (!startup) {
@@ -246,19 +249,22 @@ export async function getMyStartups(req, res, next) {
   }
 }
 
-// PROTECTED: POST: /api/startups (students submit ideas; admins can also test/submit)
+// PROTECTED: POST: /api/startups (students, alumni, and admins can submit ideas)
 export async function createStartup(req, res, next) {
   try {
-    if (req.user.role !== 'student' && req.user.role !== 'admin') {
+    if (!['student', 'alumni', 'admin'].includes(req.user.role)) {
       return res.status(403).json({
         success: false,
-        message: 'Only student accounts can submit startup ideas.',
+        message: 'Only student or alumni accounts can submit startup ideas.',
       });
     }
 
     const {
       projectName,
       founderName,
+      contactEmail = '',
+      contactPhone = '',
+      websiteUrl = '',
       category,
       problemStatement,
       proposedSolution,
@@ -276,6 +282,27 @@ export async function createStartup(req, res, next) {
       return res.status(400).json({
         success: false,
         message: 'Project name, founder name, and category are required.',
+      });
+    }
+    const cleanContactEmail = String(contactEmail || '').trim().toLowerCase();
+    const cleanContactPhone = String(contactPhone || '').trim();
+    if (!cleanContactEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanContactEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: 'A valid contact email address is required.',
+      });
+    }
+    if (!cleanContactPhone || !/^[+]?[\d\s().-]{7,20}$/.test(cleanContactPhone)) {
+      return res.status(400).json({
+        success: false,
+        message: 'A valid contact phone number is required.',
+      });
+    }
+    const cleanWebsiteUrl = String(websiteUrl || '').trim();
+    if (cleanWebsiteUrl && !isValidHttpUrl(cleanWebsiteUrl)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Live website link must be a valid http(s) URL.',
       });
     }
     if (!problemStatement?.trim() || !proposedSolution?.trim() || !description?.trim()) {
@@ -304,6 +331,9 @@ export async function createStartup(req, res, next) {
     const startup = await Startup.create({
       projectName: projectName.trim(),
       founderName: founderName.trim(),
+      contactEmail: cleanContactEmail,
+      contactPhone: cleanContactPhone,
+      websiteUrl: cleanWebsiteUrl,
       category: category.trim(),
       problemStatement: problemStatement.trim(),
       proposedSolution: proposedSolution.trim(),
@@ -376,6 +406,39 @@ export async function updateStartup(req, res, next) {
 
     if (req.body.requiredSupport !== undefined) {
       startup.requiredSupport = normalizeSupportArray(req.body.requiredSupport);
+    }
+
+    if (req.body.contactEmail !== undefined) {
+      const cleanEmail = String(req.body.contactEmail).trim().toLowerCase();
+      if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Please enter a valid contact email address.',
+        });
+      }
+      startup.contactEmail = cleanEmail;
+    }
+
+    if (req.body.contactPhone !== undefined) {
+      const cleanPhone = String(req.body.contactPhone).trim();
+      if (cleanPhone && !/^[+]?[\d\s().-]{7,20}$/.test(cleanPhone)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Please enter a valid contact phone number.',
+        });
+      }
+      startup.contactPhone = cleanPhone;
+    }
+
+    if (req.body.websiteUrl !== undefined) {
+      const cleanWebUrl = String(req.body.websiteUrl).trim();
+      if (cleanWebUrl && !isValidHttpUrl(cleanWebUrl)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Live website link must be a valid http(s) URL.',
+        });
+      }
+      startup.websiteUrl = cleanWebUrl;
     }
 
     if (req.body.pitchDeckUrl !== undefined) {
@@ -528,7 +591,7 @@ export async function getAllStartupsAdmin(req, res, next) {
     if (approved === 'false') filter.isApproved = false;
 
     const startups = await Startup.find(filter)
-      .populate('submittedBy', 'name email department currentCourse currentYear')
+      .populate('submittedBy', 'name role email department currentCourse currentYear graduationYear')
       .sort({ createdAt: -1 })
       .lean();
 
@@ -564,7 +627,7 @@ export async function updateStartupAdmin(req, res, next) {
     }
 
     const startup = await Startup.findByIdAndUpdate(id, updates, { new: true })
-      .populate('submittedBy', 'name email department currentCourse currentYear')
+      .populate('submittedBy', 'name role email department currentCourse currentYear graduationYear')
       .lean();
 
     if (!startup) {
