@@ -2,34 +2,38 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
-  Rocket,
   Users,
   FileText,
   ExternalLink,
-  Handshake,
-  CheckCircle2,
-  AlertCircle,
-  Send,
+  Mail,
+  Phone,
+  Globe,
   Loader2,
 } from 'lucide-react';
 import api from '../services/api';
-import { useAuth } from '../context/AuthContext';
-import { STARTUP_STAGES, STARTUP_SUPPORT_OPTIONS } from '../data/siteConfig';
+import { STARTUP_STAGES } from '../data/siteConfig';
+
+function buildStartupMailto(startup) {
+  if (!startup?.contactEmail) return null;
+  const subject = encodeURIComponent(`Regarding Startup: ${startup.projectName}`);
+  const body = encodeURIComponent(
+    `Hi ${startup.founderName || 'there'},\n\nI saw "${startup.projectName}" on the MITRA Incubation & Startups portal and would like to connect with you.\n\nBest regards,`
+  );
+  return `mailto:${startup.contactEmail}?subject=${subject}&body=${body}`;
+}
+
+function buildTelHref(phone) {
+  if (!phone) return null;
+  const cleaned = String(phone).replace(/[^\d+]/g, '');
+  return cleaned ? `tel:${cleaned}` : null;
+}
 
 export default function StartupDetailPage() {
   const { id } = useParams();
-  const { user, isAuthenticated } = useAuth();
   const [startup, setStartup] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const [supportTypes, setSupportTypes] = useState(['Mentorship']);
-  const [message, setMessage] = useState('');
-  const [contactInfo, setContactInfo] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState(null);
-
-  const canOfferSupport = user?.role === 'alumni' || user?.role === 'admin';
   const apiBase = import.meta.env.VITE_API_URL || '/api';
 
   useEffect(() => {
@@ -50,35 +54,6 @@ export default function StartupDetailPage() {
       active = false;
     };
   }, [id]);
-
-  const toggleSupport = (opt) => {
-    setSupportTypes((prev) =>
-      prev.includes(opt) ? prev.filter((item) => item !== opt) : [...prev, opt]
-    );
-  };
-
-  const handleSupportSubmit = async (e) => {
-    e.preventDefault();
-    setSubmitting(true);
-    setFeedback(null);
-    try {
-      const res = await api.post(`/startups/${id}/support`, {
-        supportTypes,
-        message,
-        contactInfo,
-      });
-      setFeedback({ type: 'success', text: res.data.message });
-      setMessage('');
-      setContactInfo('');
-    } catch (err) {
-      setFeedback({
-        type: 'error',
-        text: err.response?.data?.message || 'Unable to submit support interest.',
-      });
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   if (loading) {
     return (
@@ -103,6 +78,8 @@ export default function StartupDetailPage() {
   }
 
   const stageIdx = Math.max(0, STARTUP_STAGES.indexOf(startup.stage));
+  const mailtoUrl = buildStartupMailto(startup);
+  const telUrl = buildTelHref(startup.contactPhone);
 
   return (
     <div className="bg-[#f6f8fa] min-h-[calc(100vh-12rem)] py-10 sm:py-14">
@@ -128,6 +105,11 @@ export default function StartupDetailPage() {
               </h1>
               <p className="text-sm text-slate-600">
                 Founded by <strong className="text-[#2C3E50]">{startup.founderName}</strong>
+                {startup.submittedBy?.role === 'alumni'
+                  ? ' · Alumnus'
+                  : startup.submittedBy?.role === 'student'
+                  ? ' · Student'
+                  : ''}
                 {startup.submittedBy?.department ? ` · ${startup.submittedBy.department}` : ''}
               </p>
             </div>
@@ -233,96 +215,68 @@ export default function StartupDetailPage() {
             )}
           </div>
 
-          {/* Right Column: Support / Mentorship Offer */}
-          <div className="lg:col-span-5 card p-6 sm:p-7 space-y-4 sticky top-20">
-            <div className="flex items-center gap-2 text-[#009688]">
-              <Handshake className="w-5 h-5" />
-              <span className="text-xs font-bold uppercase tracking-wider">Alumni Support</span>
+          {/* Right Column: Direct Contact & Live Website */}
+          <div className="lg:col-span-5 card p-6 sm:p-7 space-y-5 sticky top-20">
+            <div>
+              <h2 className="font-display text-xl font-bold text-[#2C3E50]">
+                Contact {startup.founderName}
+              </h2>
             </div>
-            <h2 className="font-display text-xl font-bold text-[#2C3E50]">
-              Support This Startup
-            </h2>
 
-            {!isAuthenticated ? (
-              <div className="space-y-3 text-sm text-slate-600">
-                <p>Log in as an alumnus to offer mentorship, pitch deck feedback, or connections.</p>
-                <Link to="/login" className="btn-accent w-full">
-                  Login to Offer Support
-                </Link>
-              </div>
-            ) : !canOfferSupport ? (
-              <div className="rounded-xl bg-[#f3f5f7] p-4 text-sm text-slate-600 flex items-start gap-2.5">
-                <Rocket className="w-4 h-4 text-[#009688] shrink-0 mt-0.5" />
-                <p>Only alumni and admin accounts can submit support offers for student startups.</p>
-              </div>
-            ) : (
-              <>
-                {feedback && (
-                  <div
-                    className={`rounded-xl border px-3.5 py-2.5 text-sm flex items-start gap-2 ${
-                      feedback.type === 'success'
-                        ? 'border-[#92dad2] bg-[#e8f7f5] text-[#00514a]'
-                        : 'border-rose-200 bg-rose-50 text-rose-700'
-                    }`}
+            {(startup.contactEmail || startup.contactPhone) && (
+              <div className="space-y-2.5 text-sm">
+                {startup.contactEmail && (
+                  <a
+                    href={`mailto:${startup.contactEmail}`}
+                    className="flex items-center gap-3 rounded-xl bg-[#f3f7fa] border border-slate-200 p-3.5 text-[#2C3E50] hover:border-[#009688] hover:text-[#008074] transition-colors"
                   >
-                    {feedback.type === 'success' ? (
-                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-                    ) : (
-                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                    )}
-                    <span>{feedback.text}</span>
-                  </div>
+                    <Mail className="w-4 h-4 text-[#009688] shrink-0" />
+                    <span className="font-medium break-all">{startup.contactEmail}</span>
+                  </a>
                 )}
-
-                <form onSubmit={handleSupportSubmit} className="space-y-4">
-                  <div className="space-y-2">
-                    <p className="label-field">How would you like to help?</p>
-                    <div className="grid grid-cols-1 gap-2">
-                      {STARTUP_SUPPORT_OPTIONS.map((opt) => (
-                        <label
-                          key={opt}
-                          className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-[#f6f8fa] px-3 py-2 text-sm text-[#2C3E50] cursor-pointer hover:border-[#009688]"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={supportTypes.includes(opt)}
-                            onChange={() => toggleSupport(opt)}
-                            className="h-4 w-4 rounded border-slate-300 text-[#009688] focus:ring-[#009688]"
-                          />
-                          <span>{opt}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-                  <div>
-                    <label className="label-field">Preferred Contact (optional)</label>
-                    <input
-                      type="text"
-                      value={contactInfo}
-                      onChange={(e) => setContactInfo(e.target.value)}
-                      placeholder="Official email, phone number, or LinkedIn URL"
-                      className="input-field"
-                    />
-                  </div>
-                  <div>
-                    <label className="label-field">Message to Founders *</label>
-                    <textarea
-                      rows={4}
-                      required
-                      minLength={10}
-                      value={message}
-                      onChange={(e) => setMessage(e.target.value)}
-                      placeholder="Briefly describe how you can advise or connect this team."
-                      className="input-field"
-                    />
-                  </div>
-                  <button type="submit" disabled={submitting} className="btn-accent w-full py-3">
-                    <Send className="w-4 h-4" />
-                    {submitting ? 'Sending...' : 'Send Support Offer'}
-                  </button>
-                </form>
-              </>
+                {startup.contactPhone && telUrl && (
+                  <a
+                    href={telUrl}
+                    className="flex items-center gap-3 rounded-xl bg-[#f3f7fa] border border-slate-200 p-3.5 text-[#2C3E50] hover:border-[#FF6600] hover:text-[#bf4c00] transition-colors"
+                  >
+                    <Phone className="w-4 h-4 text-[#FF6600] shrink-0" />
+                    <span className="font-medium">{startup.contactPhone}</span>
+                  </a>
+                )}
+              </div>
             )}
+
+            <div className="space-y-3">
+              {mailtoUrl && (
+                <a href={mailtoUrl} className="btn-primary w-full py-3.5 text-sm font-bold">
+                  <Mail className="w-4 h-4" />
+                  Send Email
+                </a>
+              )}
+              {telUrl && (
+                <a href={telUrl} className="btn-outline w-full py-3 text-sm font-semibold">
+                  <Phone className="w-4 h-4" />
+                  Call {startup.contactPhone}
+                </a>
+              )}
+              {startup.websiteUrl && (
+                <a
+                  href={startup.websiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-accent w-full py-3.5 text-sm font-bold"
+                >
+                  <Globe className="w-4 h-4" />
+                  Live Website
+                  <ExternalLink className="w-4 h-4" />
+                </a>
+              )}
+              {!mailtoUrl && !telUrl && !startup.websiteUrl && (
+                <p className="text-sm text-slate-500">
+                  No contact details were provided for this startup.
+                </p>
+              )}
+            </div>
           </div>
         </div>
       </div>

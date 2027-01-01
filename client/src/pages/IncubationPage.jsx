@@ -20,6 +20,9 @@ import {
   Network,
   Presentation,
   Send,
+  Mail,
+  Phone,
+  Globe,
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -32,6 +35,9 @@ import {
 const EMPTY_FORM = {
   projectName: '',
   founderName: '',
+  contactEmail: '',
+  contactPhone: '',
+  websiteUrl: '',
   category: 'EdTech',
   problemStatement: '',
   proposedSolution: '',
@@ -122,7 +128,8 @@ export default function IncubationPage() {
 
   const apiBase = import.meta.env.VITE_API_URL || '/api';
 
-  const canSubmitIdea = user?.role === 'student' || user?.role === 'admin';
+  const canSubmitIdea =
+    user?.role === 'student' || user?.role === 'alumni' || user?.role === 'admin';
   const canOfferSupport = user?.role === 'alumni' || user?.role === 'admin';
 
   const loadApprovedStartups = async () => {
@@ -243,6 +250,9 @@ export default function IncubationPage() {
     setForm({
       projectName: startup.projectName || '',
       founderName: startup.founderName || '',
+      contactEmail: startup.contactEmail || '',
+      contactPhone: startup.contactPhone || '',
+      websiteUrl: startup.websiteUrl || '',
       category: startup.category || 'EdTech',
       problemStatement: startup.problemStatement || '',
       proposedSolution: startup.proposedSolution || '',
@@ -343,22 +353,40 @@ export default function IncubationPage() {
       {/* Page Banner */}
       <section className="page-banner">
         <div className="container-page space-y-4">
-          <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-skyaccent-300">
-            <Rocket className="w-4 h-4" />
-            MIT Alumni Association Initiative
-          </p>
-          <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-white">
-            Incubation & Startups
-          </h1>
-          <p className="text-slate-200 max-w-2xl leading-relaxed">
-            A simple space connecting MIT Indore students with alumni for startup ideas, mentorship,
-            guidance, pitch deck reviews, and ecosystem support.
-          </p>
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+            <div className="space-y-3">
+              <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-skyaccent-300">
+                <Rocket className="w-4 h-4" />
+                MIT Alumni Association Initiative
+              </p>
+              <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-white">
+                Incubation & Startups
+              </h1>
+              <p className="text-slate-200 max-w-2xl leading-relaxed">
+                A simple space where both MIT Indore students and alumni can share startup ideas with
+                everyone, connect for mentorship, pitch deck reviews, and ecosystem support.
+              </p>
+            </div>
+            {activeTab !== 'submit' && (
+              <button
+                type="button"
+                onClick={() => {
+                  resetForm();
+                  setFeedback(null);
+                  setActiveTab('submit');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="btn-accent px-8 py-4 text-base font-bold rounded-2xl shadow-xl hover:shadow-2xl hover:scale-[1.02] transition-all shrink-0 w-full sm:w-auto"
+              >
+                <PlusCircle className="w-5 h-5" />
+                Post a Startup
+              </button>
+            )}
+          </div>
 
           <div className="pt-2 flex flex-wrap gap-2">
             {[
               { id: 'ideas', label: 'Startup Ideas', icon: Rocket },
-              { id: 'submit', label: editingId ? 'Update Idea' : 'Submit Your Idea', icon: PlusCircle },
               ...(canSubmitIdea
                 ? [{ id: 'progress', label: 'My Progress', icon: Layers }]
                 : []),
@@ -461,7 +489,49 @@ export default function IncubationPage() {
                     </h2>
                     <p className="text-xs text-slate-500 mt-1">
                       Founder: <span className="font-semibold text-[#2C3E50]">{startup.founderName}</span>
+                      {startup.submittedBy?.role === 'alumni' ? ' · Alumnus' : startup.submittedBy?.role === 'student' ? ' · Student' : ''}
                     </p>
+
+                    {(startup.contactEmail || startup.contactPhone) && (
+                      <div className="mt-2.5 rounded-lg bg-[#f3f7fa] border border-slate-200/80 px-3 py-2 space-y-1 text-xs">
+                        {startup.contactEmail && (
+                          <a
+                            href={`mailto:${startup.contactEmail}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="flex items-center gap-1.5 text-[#2C3E50] hover:text-[#008074] font-medium truncate"
+                          >
+                            <Mail className="w-3.5 h-3.5 text-[#009688] shrink-0" />
+                            <span className="truncate">{startup.contactEmail}</span>
+                          </a>
+                        )}
+                        {startup.contactPhone && (
+                          <a
+                            href={`tel:${String(startup.contactPhone).replace(/[^\d+]/g, '')}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="flex items-center gap-1.5 text-[#2C3E50] hover:text-[#008074] font-medium"
+                          >
+                            <Phone className="w-3.5 h-3.5 text-[#FF6600] shrink-0" />
+                            <span>{startup.contactPhone}</span>
+                          </a>
+                        )}
+                      </div>
+                    )}
+
+                    {startup.websiteUrl && (
+                      <div className="mt-2.5">
+                        <a
+                          href={startup.websiteUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="btn-accent py-1.5 px-3 text-xs w-full"
+                        >
+                          <Globe className="w-3.5 h-3.5" />
+                          Live Website
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      </div>
+                    )}
 
                     <p className="text-sm text-slate-600 mt-3 leading-relaxed line-clamp-3 flex-1 font-secondary">
                       {startup.description}
@@ -498,7 +568,7 @@ export default function IncubationPage() {
                   No approved startup ideas yet
                 </h2>
                 <p className="text-sm text-slate-500 max-w-md mx-auto">
-                  Student ideas appear here once reviewed and approved by the association admin.
+                  Student and alumni ideas appear here once reviewed and approved by the association admin.
                 </p>
                 <button
                   type="button"
@@ -522,26 +592,25 @@ export default function IncubationPage() {
                   Log in to Submit Your Startup Idea
                 </h2>
                 <p className="text-sm text-slate-600 max-w-md mx-auto">
-                  Please log in with a student account so you can submit your idea and update your
-                  project progress later.
+                  Please log in with a student or alumni account so you can submit your startup idea
+                  and update your project progress later.
                 </p>
                 <div className="flex flex-wrap justify-center gap-3 pt-2">
                   <Link to="/login" className="btn-primary">
                     Login
                   </Link>
                   <Link to="/signup" className="btn-outline">
-                    Sign Up as Student
+                    Sign Up
                   </Link>
                 </div>
               </div>
             ) : !canSubmitIdea ? (
               <div className="card p-8 text-center space-y-3">
                 <h2 className="font-serif text-xl font-semibold text-navy-900">
-                  Student Submissions Only
+                  Student & Alumni Submissions Only
                 </h2>
                 <p className="text-sm text-slate-600">
-                  Alumni accounts can browse approved startups and offer mentorship or support from
-                  the <strong>Startup Ideas</strong> tab.
+                  Log in with a student or alumni account to share your startup idea.
                 </p>
                 <button type="button" onClick={() => setActiveTab('ideas')} className="btn-primary">
                   Browse Startup Ideas
@@ -654,6 +723,50 @@ export default function IncubationPage() {
                           </option>
                         ))}
                       </select>
+                    </div>
+                    <div>
+                      <label className="label-field" htmlFor="st-email">
+                        Email ID *
+                      </label>
+                      <input
+                        id="st-email"
+                        type="email"
+                        required
+                        autoComplete="off"
+                        value={form.contactEmail}
+                        onChange={(e) => setForm({ ...form, contactEmail: e.target.value })}
+                        placeholder="Enter contact email address"
+                        className="input-field"
+                      />
+                    </div>
+                    <div>
+                      <label className="label-field" htmlFor="st-phone">
+                        Phone Number *
+                      </label>
+                      <input
+                        id="st-phone"
+                        type="tel"
+                        required
+                        autoComplete="off"
+                        value={form.contactPhone}
+                        onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}
+                        placeholder="Enter phone number"
+                        className="input-field"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="label-field" htmlFor="st-website">
+                        Live Website Link (optional)
+                      </label>
+                      <input
+                        id="st-website"
+                        type="url"
+                        autoComplete="off"
+                        value={form.websiteUrl}
+                        onChange={(e) => setForm({ ...form, websiteUrl: e.target.value })}
+                        placeholder="https://yourstartup.com"
+                        className="input-field"
+                      />
                     </div>
                   </div>
 
@@ -965,7 +1078,7 @@ export default function IncubationPage() {
                 How Alumni Can Support Startups
               </h2>
               <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                Alumni can browse approved student startup ideas and submit a simple support
+                Alumni can browse approved student and alumni startup ideas and submit a simple support
                 interest request. No actual payments, investments, or funding transactions are
                 processed through this website.
               </p>

@@ -19,6 +19,7 @@ const EMPTY_FORM = {
   applicationDeadline: '',
   applyUrl: '',
   contactEmail: '',
+  contactPhone: '',
   postedByName: 'MITRA Admin',
   postedByBatch: 'Admin',
 };
@@ -94,6 +95,7 @@ export default function AdminJobsPage() {
         : '',
       applyUrl: job.applyUrl || '',
       contactEmail: job.contactEmail || '',
+      contactPhone: job.contactPhone || '',
       postedByName: job.postedByName || 'MITRA Admin',
       postedByBatch: job.postedByBatch || 'Admin',
     });
@@ -281,6 +283,13 @@ export default function AdminJobsPage() {
                 className="input-field"
               />
               <input
+                type="tel"
+                placeholder="Contact Phone (optional)"
+                value={form.contactPhone}
+                onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}
+                className="input-field"
+              />
+              <input
                 type="text"
                 placeholder="Skills (comma separated)"
                 value={form.requiredSkills}
@@ -344,8 +353,9 @@ export default function AdminJobsPage() {
                         {job.isExpired && <span className="badge-danger ml-1">Expired</span>}
                       </td>
                       <td className="px-5 py-3 text-xs text-slate-600">
-                        {job.postedByName}
-                        {job.postedByBatch ? ` (${job.postedByBatch})` : ''}
+                        <p>{job.postedByName}{job.postedByBatch ? ` (${job.postedByBatch})` : ''}</p>
+                        {job.contactEmail && <p className="text-slate-500">{job.contactEmail}</p>}
+                        {job.contactPhone && <p className="text-slate-500">{job.contactPhone}</p>}
                       </td>
                       <td className="px-5 py-3 font-semibold text-blue-700">
                         {job.referralCount || 0}

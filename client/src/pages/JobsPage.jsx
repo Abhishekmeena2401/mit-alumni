@@ -8,7 +8,6 @@ import {
   PlusCircle,
   ExternalLink,
   Send,
-  X,
   Calendar,
   Clock,
   IndianRupee,
@@ -20,11 +19,12 @@ import {
   RotateCcw,
   Loader2,
   Mail,
+  Phone,
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { EMPLOYMENT_TYPES, WORK_MODES } from '../data/siteConfig';
-import { DEPARTMENTS } from '../data/sampleData';
+import PostJobForm from '../components/PostJobForm';
 
 const EMPTY_JOB_FORM = {
   title: '',
@@ -40,16 +40,25 @@ const EMPTY_JOB_FORM = {
   applicationDeadline: '',
   applyUrl: '',
   contactEmail: '',
+  contactPhone: '',
   postedByName: '',
   postedByBatch: '',
 };
 
-const EMPTY_REFERRAL_FORM = {
-  studentName: '',
-  studentEmail: '',
-  phone: '',
-  message: '',
-};
+function buildReferralMailto(job) {
+  if (!job?.contactEmail) return null;
+  const subject = encodeURIComponent(`Referral Request: ${job.title} at ${job.company}`);
+  const body = encodeURIComponent(
+    `Hi ${job.postedByName || 'there'},\n\nI saw your job posting for "${job.title}" at ${job.company} on the MITRA Alumni Portal and would like to ask for a referral.\n\nBest regards,`
+  );
+  return `mailto:${job.contactEmail}?subject=${subject}&body=${body}`;
+}
+
+function buildTelHref(phone) {
+  if (!phone) return null;
+  const cleaned = String(phone).replace(/[^\d+]/g, '');
+  return cleaned ? `tel:${cleaned}` : null;
+}
 
 export default function JobsPage() {
   const navigate = useNavigate();
@@ -74,16 +83,13 @@ export default function JobsPage() {
   const [myJobsLoading, setMyJobsLoading] = useState(false);
   const [jobForm, setJobForm] = useState({ ...EMPTY_JOB_FORM });
   const [editingJobId, setEditingJobId] = useState(null);
+  const [originalDeadline, setOriginalDeadline] = useState('');
   const [savingJob, setSavingJob] = useState(false);
   const [feedback, setFeedback] = useState(null);
+  const [postError, setPostError] = useState('');
+  const [postedOpportunity, setPostedOpportunity] = useState(null);
 
-  // Referral request modal
-  const [referralJob, setReferralJob] = useState(null);
-  const [referralForm, setReferralForm] = useState({ ...EMPTY_REFERRAL_FORM });
-  const [sendingReferral, setSendingReferral] = useState(false);
-  const [referralFeedback, setReferralFeedback] = useState(null);
-
-  // Viewing referrals for a posted job
+  // Viewing past referrals for a posted job
   const [expandedJobId, setExpandedJobId] = useState(null);
   const [referralsMap, setReferralsMap] = useState({});
 
@@ -153,79 +159,68 @@ export default function JobsPage() {
     }
   }, [user, editingJobId]);
 
-  const openReferralModal = (job) => {
-    setReferralJob(job);
-    setReferralFeedback(null);
-    setReferralForm({
-      studentName: user?.name || '',
-      studentEmail: user?.officialCollegeEmail || user?.email || '',
-      phone: user?.officialCollegePhone || user?.phone || '',
-      message: '',
+  const startNewJobPost = () => {
+    setEditingJobId(null);
+    setOriginalDeadline('');
+    setPostError('');
+    setPostedOpportunity(null);
+    setJobForm({
+      ...EMPTY_JOB_FORM,
+      postedByName: user?.name || '',
+      postedByBatch:
+        user?.graduationYear
+          ? String(user.graduationYear)
+          : user?.role === 'admin'
+          ? 'Admin'
+          : '',
     });
+    setActiveTab('post');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleReferralSubmit = async (e) => {
-    e.preventDefault();
-    if (!referralJob) return;
-    setSendingReferral(true);
-    setReferralFeedback(null);
-    try {
-      const res = await api.post(`/jobs/${referralJob._id}/referrals`, referralForm);
-      setReferralFeedback({ type: 'success', text: res.data.message });
-      setReferralForm({ ...EMPTY_REFERRAL_FORM });
-    } catch (err) {
-      setReferralFeedback({
-        type: 'error',
-        text: err.response?.data?.message || 'Could not send referral request.',
-      });
-    } finally {
-      setSendingReferral(false);
-    }
-  };
-
-  const handleJobSubmit = async (e) => {
-    e.preventDefault();
+  const handleJobSubmit = async (payload) => {
     setSavingJob(true);
+    setPostError('');
     setFeedback(null);
 
     try {
-      const payload = {
-        ...jobForm,
-        requiredSkills: jobForm.requiredSkills
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean),
-        applicationDeadline: jobForm.applicationDeadline || null,
-      };
+      const isUpdate = Boolean(editingJobId);
+      const res = isUpdate
+        ? await api.put(`/jobs/${editingJobId}`, payload)
+        : await api.post('/jobs', payload);
 
-      if (editingJobId) {
-        const res = await api.put(`/jobs/${editingJobId}`, payload);
-        setFeedback({ type: 'success', text: res.data.message });
-      } else {
-        const res = await api.post('/jobs', payload);
-        setFeedback({ type: 'success', text: res.data.message });
-      }
-
+      setPostedOpportunity({
+        ...(res.data.data || payload),
+        isUpdate,
+      });
       setEditingJobId(null);
+      setOriginalDeadline('');
       setJobForm({
         ...EMPTY_JOB_FORM,
         postedByName: user?.name || '',
-        postedByBatch: user?.graduationYear ? String(user.graduationYear) : '',
+        postedByBatch:
+          user?.graduationYear
+            ? String(user.graduationYear)
+            : user?.role === 'admin'
+            ? 'Admin'
+            : '',
       });
-      setActiveTab('mine');
       loadMyJobs();
     } catch (err) {
-      setFeedback({
-        type: 'error',
-        text: err.response?.data?.message || 'Failed to save job posting.',
-      });
+      setPostError(err.response?.data?.message || 'Failed to save job posting.');
     } finally {
       setSavingJob(false);
     }
   };
 
   const handleEditJob = (job) => {
+    const deadlineIso = job.applicationDeadline
+      ? new Date(job.applicationDeadline).toISOString().split('T')[0]
+      : '';
     setEditingJobId(job._id);
+    setOriginalDeadline(deadlineIso);
+    setPostError('');
+    setPostedOpportunity(null);
     setJobForm({
       title: job.title || '',
       company: job.company || '',
@@ -236,16 +231,16 @@ export default function JobsPage() {
       salary: job.salary || '',
       location: job.location || '',
       workMode: job.workMode || 'On-site',
-      experienceRequired: job.experienceRequired || '',
-      applicationDeadline: job.applicationDeadline
-        ? new Date(job.applicationDeadline).toISOString().split('T')[0]
-        : '',
+      experienceRequired: job.experienceRequired || 'Fresher / Entry Level',
+      applicationDeadline: deadlineIso,
       applyUrl: job.applyUrl || '',
       contactEmail: job.contactEmail || '',
+      contactPhone: job.contactPhone || '',
       postedByName: job.postedByName || user?.name || '',
       postedByBatch: job.postedByBatch || '',
     });
     setActiveTab('post');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleDeleteJob = async (id) => {
@@ -305,17 +300,29 @@ export default function JobsPage() {
     <div className="bg-[#f8fbff] min-h-[calc(100vh-12rem)]">
       {/* Banner */}
       <section className="page-banner">
-        <div className="container-page space-y-3 relative">
-          <p className="text-xs font-bold uppercase tracking-widest text-sky-100">
-            Careers & Referrals
-          </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-white">
-            Jobs & Alumni Referrals
-          </h1>
-          <p className="text-sky-50 max-w-2xl leading-relaxed">
-            Explore full-time jobs, internships, and part-time roles shared by verified MITRA
-            alumni. Apply directly or request a referral from your seniors.
-          </p>
+        <div className="container-page flex flex-col md:flex-row md:items-center md:justify-between gap-6 relative">
+          <div className="space-y-3">
+            <p className="text-xs font-bold uppercase tracking-widest text-sky-100">
+              Careers & Referrals
+            </p>
+            <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-white">
+              Jobs & Alumni Referrals
+            </h1>
+            <p className="text-sky-50 max-w-2xl leading-relaxed">
+              Explore full-time jobs, internships, and part-time roles shared by verified MITRA
+              alumni. Email, call, or visit the career website directly to apply or ask for a referral.
+            </p>
+          </div>
+          {canPostJobs && activeTab !== 'post' && (
+            <button
+              type="button"
+              onClick={startNewJobPost}
+              className="btn-accent px-8 py-4 text-base font-bold rounded-2xl shadow-xl hover:shadow-2xl hover:scale-[1.02] transition-all shrink-0 w-full sm:w-auto"
+            >
+              <PlusCircle className="w-5 h-5" />
+              Post a Job
+            </button>
+          )}
         </div>
       </section>
 
@@ -325,7 +332,11 @@ export default function JobsPage() {
           <div className="inline-flex p-1 rounded-2xl bg-white border border-blue-200 shadow-sm">
             <button
               type="button"
-              onClick={() => setActiveTab('browse')}
+              onClick={() => {
+                setPostedOpportunity(null);
+                setPostError('');
+                setActiveTab('browse');
+              }}
               className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
                 activeTab === 'browse'
                   ? 'bg-gradient-to-r from-blue-700 to-sky-600 text-white shadow-sm'
@@ -336,35 +347,22 @@ export default function JobsPage() {
               Browse Jobs
             </button>
             {canPostJobs && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingJobId(null);
-                    setActiveTab('post');
-                  }}
-                  className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-                    activeTab === 'post'
-                      ? 'bg-gradient-to-r from-blue-700 to-sky-600 text-white shadow-sm'
-                      : 'text-slate-600 hover:text-blue-700'
-                  }`}
-                >
-                  <PlusCircle className="w-4 h-4" />
-                  {editingJobId ? 'Edit Job' : 'Post a Job'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('mine')}
-                  className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-                    activeTab === 'mine'
-                      ? 'bg-gradient-to-r from-blue-700 to-sky-600 text-white shadow-sm'
-                      : 'text-slate-600 hover:text-blue-700'
-                  }`}
-                >
-                  <Users className="w-4 h-4" />
-                  My Posts & Referrals
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={() => {
+                  setPostedOpportunity(null);
+                  setPostError('');
+                  setActiveTab('mine');
+                }}
+                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+                  activeTab === 'mine'
+                    ? 'bg-gradient-to-r from-blue-700 to-sky-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:text-blue-700'
+                }`}
+              >
+                <Users className="w-4 h-4" />
+                My Posts
+              </button>
             )}
           </div>
 
@@ -375,7 +373,7 @@ export default function JobsPage() {
           )}
         </div>
 
-        {feedback && (
+        {feedback && activeTab !== 'post' && (
           <div
             className={`rounded-xl border px-4 py-3 text-sm flex items-center gap-2 ${
               feedback.type === 'success'
@@ -575,7 +573,7 @@ export default function JobsPage() {
                         </div>
                       )}
 
-                      <div className="pt-3 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between mb-4">
+                      <div className="pt-3 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between mb-3">
                         <span className="truncate">
                           Posted by <strong className="text-[#2C3E50]">{job.postedByName}</strong>
                           {job.postedByBatch ? ` (${job.postedByBatch})` : ''}
@@ -588,43 +586,67 @@ export default function JobsPage() {
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap gap-2">
-                        {job.applyUrl && !job.isExpired && (
-                          <a
-                            href={job.applyUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            className="btn-accent py-2 px-3.5 text-xs flex-1"
-                          >
-                            Apply Now
-                            <ExternalLink className="w-3.5 h-3.5" />
-                          </a>
-                        )}
-                        {!job.isExpired && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openReferralModal(job);
-                            }}
-                            className="btn-outline py-2 px-3.5 text-xs flex-1"
-                          >
-                            <Send className="w-3.5 h-3.5" />
-                            Ask for Referral
-                          </button>
-                        )}
-                        {job.contactEmail && (
-                          <a
-                            href={`mailto:${job.contactEmail}`}
-                            onClick={(e) => e.stopPropagation()}
-                            title={`Email ${job.contactEmail}`}
-                            className="btn-outline py-2 px-3 text-xs"
-                          >
-                            <Mail className="w-3.5 h-3.5" />
-                          </a>
-                        )}
-                      </div>
+                      {(job.contactEmail || job.contactPhone) && (
+                        <div className="rounded-xl bg-[#f3f7fa] border border-slate-200/80 p-3 space-y-1.5 text-xs mb-4">
+                          {job.contactEmail && (
+                            <a
+                              href={`mailto:${job.contactEmail}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="flex items-center gap-2 text-[#2C3E50] hover:text-[#008074] font-medium truncate"
+                            >
+                              <Mail className="w-3.5 h-3.5 text-[#009688] shrink-0" />
+                              <span className="truncate">{job.contactEmail}</span>
+                            </a>
+                          )}
+                          {job.contactPhone && (
+                            <a
+                              href={buildTelHref(job.contactPhone)}
+                              onClick={(e) => e.stopPropagation()}
+                              className="flex items-center gap-2 text-[#2C3E50] hover:text-[#008074] font-medium"
+                            >
+                              <Phone className="w-3.5 h-3.5 text-[#FF6600] shrink-0" />
+                              <span>{job.contactPhone}</span>
+                            </a>
+                          )}
+                        </div>
+                      )}
+
+                      {!job.isExpired && (
+                        <div className="flex flex-wrap gap-2">
+                          {job.applyUrl && (
+                            <a
+                              href={job.applyUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              className="btn-accent py-2 px-3.5 text-xs flex-1"
+                            >
+                              Career Website
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
+                          )}
+                          {job.contactEmail && (
+                            <a
+                              href={buildReferralMailto(job)}
+                              onClick={(e) => e.stopPropagation()}
+                              className="btn-primary py-2 px-3.5 text-xs flex-1"
+                            >
+                              <Send className="w-3.5 h-3.5" />
+                              Ask for Referral
+                            </a>
+                          )}
+                          {job.contactPhone && (
+                            <a
+                              href={buildTelHref(job.contactPhone)}
+                              onClick={(e) => e.stopPropagation()}
+                              className="btn-outline py-2 px-3 text-xs"
+                            >
+                              <Phone className="w-3.5 h-3.5" />
+                              Call
+                            </a>
+                          )}
+                        </div>
+                      )}
                     </article>
                   ))}
                 </div>
@@ -662,7 +684,7 @@ export default function JobsPage() {
                   No job postings match your criteria
                 </p>
                 <p className="text-sm text-slate-500">
-                  Verified alumni can share job & internship opportunities using the Post a Job tab.
+                  Verified alumni can share job & internship opportunities using the Post a Job button.
                 </p>
               </div>
             )}
@@ -671,209 +693,32 @@ export default function JobsPage() {
 
         {/* TAB 2: POST / EDIT JOB */}
         {activeTab === 'post' && canPostJobs && (
-          <form onSubmit={handleJobSubmit} className="card p-6 sm:p-8 max-w-4xl space-y-5">
-            <div>
-              <h2 className="font-display text-xl font-bold text-navy-900">
-                {editingJobId ? 'Edit Job Opportunity' : 'Post a Job or Internship'}
-              </h2>
-              <p className="text-sm text-slate-500 mt-1">
-                Share opportunities directly with MIT Indore students and fellow alumni.
-              </p>
-            </div>
-
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div>
-                <label className="label-field">Job Title / Role *</label>
-                <input
-                  type="text"
-                  required
-                  value={jobForm.title}
-                  onChange={(e) => setJobForm({ ...jobForm, title: e.target.value })}
-                  placeholder="e.g., Software Development Engineer"
-                  className="input-field"
-                />
-              </div>
-              <div>
-                <label className="label-field">Company Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={jobForm.company}
-                  onChange={(e) => setJobForm({ ...jobForm, company: e.target.value })}
-                  placeholder="e.g., Infosys Limited"
-                  className="input-field"
-                />
-              </div>
-              <div>
-                <label className="label-field">Employment Type *</label>
-                <select
-                  value={jobForm.employmentType}
-                  onChange={(e) => setJobForm({ ...jobForm, employmentType: e.target.value })}
-                  className="input-field"
-                >
-                  {EMPLOYMENT_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="label-field">Work Mode *</label>
-                <select
-                  value={jobForm.workMode}
-                  onChange={(e) => setJobForm({ ...jobForm, workMode: e.target.value })}
-                  className="input-field"
-                >
-                  {WORK_MODES.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="label-field">Job Location *</label>
-                <input
-                  type="text"
-                  required
-                  value={jobForm.location}
-                  onChange={(e) => setJobForm({ ...jobForm, location: e.target.value })}
-                  placeholder="e.g., Indore, Madhya Pradesh / Hybrid"
-                  className="input-field"
-                />
-              </div>
-              <div>
-                <label className="label-field">Salary / Package (optional)</label>
-                <input
-                  type="text"
-                  value={jobForm.salary}
-                  onChange={(e) => setJobForm({ ...jobForm, salary: e.target.value })}
-                  placeholder="e.g., INR 6–10 LPA"
-                  className="input-field"
-                />
-              </div>
-              <div>
-                <label className="label-field">Department / Suitable Candidates</label>
-                <select
-                  value={jobForm.department}
-                  onChange={(e) => setJobForm({ ...jobForm, department: e.target.value })}
-                  className="input-field"
-                >
-                  <option value="All Departments">All Departments</option>
-                  {DEPARTMENTS.map((d) => (
-                    <option key={d} value={d}>
-                      {d}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="label-field">Experience Required</label>
-                <input
-                  type="text"
-                  value={jobForm.experienceRequired}
-                  onChange={(e) =>
-                    setJobForm({ ...jobForm, experienceRequired: e.target.value })
-                  }
-                  placeholder="e.g., 0–2 years / Freshers welcome"
-                  className="input-field"
-                />
-              </div>
-              <div>
-                <label className="label-field">Application Deadline (optional)</label>
-                <input
-                  type="date"
-                  value={jobForm.applicationDeadline}
-                  onChange={(e) =>
-                    setJobForm({ ...jobForm, applicationDeadline: e.target.value })
-                  }
-                  className="input-field"
-                />
-              </div>
-              <div>
-                <label className="label-field">Apply Website URL (optional)</label>
-                <input
-                  type="url"
-                  value={jobForm.applyUrl}
-                  onChange={(e) => setJobForm({ ...jobForm, applyUrl: e.target.value })}
-                  placeholder="https://careers.company.com/job-id"
-                  className="input-field"
-                />
-              </div>
-              <div>
-                <label className="label-field">Contact Email (optional)</label>
-                <input
-                  type="email"
-                  value={jobForm.contactEmail}
-                  onChange={(e) => setJobForm({ ...jobForm, contactEmail: e.target.value })}
-                  placeholder="careers@company.com"
-                  className="input-field"
-                />
-              </div>
-              <div>
-                <label className="label-field">Required Skills (comma separated)</label>
-                <input
-                  type="text"
-                  value={jobForm.requiredSkills}
-                  onChange={(e) => setJobForm({ ...jobForm, requiredSkills: e.target.value })}
-                  placeholder="React, Node.js, MongoDB, SQL"
-                  className="input-field"
-                />
-              </div>
-              <div>
-                <label className="label-field">Posted By Alumni Name</label>
-                <input
-                  type="text"
-                  value={jobForm.postedByName}
-                  onChange={(e) => setJobForm({ ...jobForm, postedByName: e.target.value })}
-                  className="input-field"
-                />
-              </div>
-              <div>
-                <label className="label-field">Posted By Batch</label>
-                <input
-                  type="text"
-                  value={jobForm.postedByBatch}
-                  onChange={(e) => setJobForm({ ...jobForm, postedByBatch: e.target.value })}
-                  placeholder="e.g. 2018"
-                  className="input-field"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="label-field">Job Description *</label>
-              <textarea
-                rows={4}
-                required
-                minLength={10}
-                value={jobForm.description}
-                onChange={(e) => setJobForm({ ...jobForm, description: e.target.value })}
-                placeholder="Outline key responsibilities, eligibility criteria, and the interview or referral process."
-                className="input-field"
-              />
-            </div>
-
-            <div className="flex flex-wrap gap-3">
-              <button type="submit" disabled={savingJob} className="btn-primary">
-                <PlusCircle className="w-4 h-4" />
-                {savingJob ? 'Saving...' : editingJobId ? 'Update Job Post' : 'Publish Job Post'}
-              </button>
-              {editingJobId && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingJobId(null);
-                    setJobForm({ ...EMPTY_JOB_FORM });
-                  }}
-                  className="btn-outline"
-                >
-                  Cancel Edit
-                </button>
-              )}
-            </div>
-          </form>
+          <PostJobForm
+            jobForm={jobForm}
+            setJobForm={setJobForm}
+            editingJobId={editingJobId}
+            originalDeadline={originalDeadline}
+            savingJob={savingJob}
+            apiError={postError}
+            postedOpportunity={postedOpportunity}
+            onSubmit={handleJobSubmit}
+            onCancelEdit={() => {
+              setEditingJobId(null);
+              setOriginalDeadline('');
+              setPostError('');
+              setActiveTab('mine');
+            }}
+            onViewBrowse={() => {
+              setPostedOpportunity(null);
+              setPostError('');
+              setActiveTab('browse');
+            }}
+            onViewMyPosts={() => {
+              setPostedOpportunity(null);
+              setPostError('');
+              setActiveTab('mine');
+            }}
+          />
         )}
 
         {/* TAB 3: MY POSTED JOBS & REFERRALS */}
@@ -895,6 +740,22 @@ export default function JobsPage() {
                       <p className="text-sm text-slate-600">
                         {job.company} · {job.location}
                       </p>
+                      {(job.contactEmail || job.contactPhone) && (
+                        <p className="text-xs text-slate-500 mt-1 flex flex-wrap gap-3">
+                          {job.contactEmail && (
+                            <span className="inline-flex items-center gap-1">
+                              <Mail className="w-3.5 h-3.5 text-[#009688]" />
+                              {job.contactEmail}
+                            </span>
+                          )}
+                          {job.contactPhone && (
+                            <span className="inline-flex items-center gap-1">
+                              <Phone className="w-3.5 h-3.5 text-[#FF6600]" />
+                              {job.contactPhone}
+                            </span>
+                          )}
+                        </p>
+                      )}
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <button
@@ -975,7 +836,7 @@ export default function JobsPage() {
                 <p className="text-sm text-slate-500">You haven’t posted any jobs yet.</p>
                 <button
                   type="button"
-                  onClick={() => setActiveTab('post')}
+                  onClick={startNewJobPost}
                   className="btn-primary"
                 >
                   <PlusCircle className="w-4 h-4" />
@@ -986,121 +847,6 @@ export default function JobsPage() {
           </div>
         )}
       </div>
-
-      {/* Referral Request Modal */}
-      {referralJob && (
-        <div
-          className="fixed inset-0 z-50 bg-navy-950/50 backdrop-blur-sm flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setReferralJob(null)}
-        >
-          <div
-            className="bg-white rounded-2xl border border-blue-100 shadow-2xl max-w-lg w-full p-6 sm:p-7 space-y-4 animate-fade-in"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
-                  Ask for Referral
-                </p>
-                <h3 className="font-display text-lg font-bold text-navy-900 mt-0.5">
-                  {referralJob.title}
-                </h3>
-                <p className="text-xs text-slate-500">
-                  {referralJob.company} · Posted by {referralJob.postedByName}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setReferralJob(null)}
-                aria-label="Close modal"
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {referralFeedback && (
-              <div
-                className={`rounded-xl border px-3.5 py-2.5 text-sm ${
-                  referralFeedback.type === 'success'
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                    : 'border-rose-200 bg-rose-50 text-rose-700'
-                }`}
-              >
-                {referralFeedback.text}
-              </div>
-            )}
-
-            <form onSubmit={handleReferralSubmit} className="space-y-3.5">
-              <div>
-                <label className="label-field">Student Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={referralForm.studentName}
-                  onChange={(e) =>
-                    setReferralForm({ ...referralForm, studentName: e.target.value })
-                  }
-                  className="input-field"
-                />
-              </div>
-              <div>
-                <label className="label-field">Student Email *</label>
-                <input
-                  type="email"
-                  required
-                  value={referralForm.studentEmail}
-                  onChange={(e) =>
-                    setReferralForm({ ...referralForm, studentEmail: e.target.value })
-                  }
-                  className="input-field"
-                />
-              </div>
-              <div>
-                <label className="label-field">Phone Number (optional)</label>
-                <input
-                  type="tel"
-                  value={referralForm.phone}
-                  onChange={(e) =>
-                    setReferralForm({ ...referralForm, phone: e.target.value })
-                  }
-                  placeholder="+91 ..."
-                  className="input-field"
-                />
-              </div>
-              <div>
-                <label className="label-field">Short Message *</label>
-                <textarea
-                  rows={3}
-                  required
-                  minLength={10}
-                  value={referralForm.message}
-                  onChange={(e) =>
-                    setReferralForm({ ...referralForm, message: e.target.value })
-                  }
-                  placeholder="Briefly introduce your skills, batch, and why you're a good fit..."
-                  className="input-field"
-                />
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setReferralJob(null)}
-                  className="btn-outline"
-                >
-                  Cancel
-                </button>
-                <button type="submit" disabled={sendingReferral} className="btn-primary">
-                  <Send className="w-4 h-4" />
-                  {sendingReferral ? 'Sending...' : 'Send Request'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

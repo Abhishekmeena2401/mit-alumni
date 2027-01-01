@@ -11,28 +11,31 @@ import {
   ExternalLink,
   Send,
   Mail,
-  CheckCircle2,
-  AlertCircle,
+  Phone,
   Loader2,
 } from 'lucide-react';
 import api from '../services/api';
-import { useAuth } from '../context/AuthContext';
+
+function buildReferralMailto(job) {
+  if (!job?.contactEmail) return null;
+  const subject = encodeURIComponent(`Referral Request: ${job.title} at ${job.company}`);
+  const body = encodeURIComponent(
+    `Hi ${job.postedByName || 'there'},\n\nI saw your job posting for "${job.title}" at ${job.company} on the MITRA Alumni Portal and would like to ask for a referral.\n\nBest regards,`
+  );
+  return `mailto:${job.contactEmail}?subject=${subject}&body=${body}`;
+}
+
+function buildTelHref(phone) {
+  if (!phone) return null;
+  const cleaned = String(phone).replace(/[^\d+]/g, '');
+  return cleaned ? `tel:${cleaned}` : null;
+}
 
 export default function JobDetailPage() {
   const { id } = useParams();
-  const { user } = useAuth();
   const [job, setJob] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-
-  const [referralForm, setReferralForm] = useState({
-    studentName: '',
-    studentEmail: '',
-    phone: '',
-    message: '',
-  });
-  const [sending, setSending] = useState(false);
-  const [feedback, setFeedback] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -52,35 +55,6 @@ export default function JobDetailPage() {
       active = false;
     };
   }, [id]);
-
-  useEffect(() => {
-    if (user) {
-      setReferralForm((prev) => ({
-        ...prev,
-        studentName: prev.studentName || user.name || '',
-        studentEmail: prev.studentEmail || user.officialCollegeEmail || user.email || '',
-        phone: prev.phone || user.officialCollegePhone || user.phone || '',
-      }));
-    }
-  }, [user]);
-
-  const handleReferralSubmit = async (e) => {
-    e.preventDefault();
-    setSending(true);
-    setFeedback(null);
-    try {
-      const res = await api.post(`/jobs/${id}/referrals`, referralForm);
-      setFeedback({ type: 'success', text: res.data.message });
-      setReferralForm((prev) => ({ ...prev, message: '' }));
-    } catch (err) {
-      setFeedback({
-        type: 'error',
-        text: err.response?.data?.message || 'Could not submit referral request.',
-      });
-    } finally {
-      setSending(false);
-    }
-  };
 
   if (loading) {
     return (
@@ -103,6 +77,9 @@ export default function JobDetailPage() {
       </div>
     );
   }
+
+  const mailtoUrl = buildReferralMailto(job);
+  const telUrl = buildTelHref(job.contactPhone);
 
   return (
     <div className="bg-[#f6f8fa] min-h-[calc(100vh-12rem)] py-10 sm:py-14">
@@ -205,132 +182,86 @@ export default function JobDetailPage() {
               </div>
             )}
 
-            <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4">
-              <div className="text-xs text-slate-500">
-                Posted by <strong className="text-[#2C3E50]">{job.postedByName}</strong>
-                {job.postedByBatch ? ` (Batch ${job.postedByBatch})` : ''} ·{' '}
-                {new Date(job.createdAt).toLocaleDateString('en-IN', {
-                  day: 'numeric',
-                  month: 'long',
-                  year: 'numeric',
-                })}
-              </div>
-              <div className="flex flex-wrap gap-2">
+            <div className="pt-4 border-t border-slate-100 text-xs text-slate-500">
+              Posted by <strong className="text-[#2C3E50]">{job.postedByName}</strong>
+              {job.postedByBatch ? ` (Batch ${job.postedByBatch})` : ''} ·{' '}
+              {new Date(job.createdAt).toLocaleDateString('en-IN', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+              })}
+            </div>
+          </div>
+
+          {/* Right Column: Direct Contact & Career Website */}
+          <div className="lg:col-span-5 card p-6 sm:p-7 space-y-5 sticky top-20">
+            <div>
+              <h2 className="font-display text-xl font-bold text-[#2C3E50]">
+                Contact {job.postedByName}
+              </h2>
+              {job.postedByBatch && (
+                <p className="text-xs text-slate-500 mt-1">Batch {job.postedByBatch}</p>
+              )}
+            </div>
+
+            {(job.contactEmail || job.contactPhone) && (
+              <div className="space-y-2.5 text-sm">
                 {job.contactEmail && (
-                  <a href={`mailto:${job.contactEmail}`} className="btn-outline py-2 px-4 text-xs">
-                    <Mail className="w-4 h-4" />
-                    Contact Email
+                  <a
+                    href={`mailto:${job.contactEmail}`}
+                    className="flex items-center gap-3 rounded-xl bg-[#f3f7fa] border border-slate-200 p-3.5 text-[#2C3E50] hover:border-[#009688] hover:text-[#008074] transition-colors"
+                  >
+                    <Mail className="w-4 h-4 text-[#009688] shrink-0" />
+                    <span className="font-medium break-all">{job.contactEmail}</span>
                   </a>
                 )}
-                {job.applyUrl && !job.isExpired && (
+                {job.contactPhone && telUrl && (
+                  <a
+                    href={telUrl}
+                    className="flex items-center gap-3 rounded-xl bg-[#f3f7fa] border border-slate-200 p-3.5 text-[#2C3E50] hover:border-[#FF6600] hover:text-[#bf4c00] transition-colors"
+                  >
+                    <Phone className="w-4 h-4 text-[#FF6600] shrink-0" />
+                    <span className="font-medium">{job.contactPhone}</span>
+                  </a>
+                )}
+              </div>
+            )}
+
+            {job.isExpired ? (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+                This posting has passed its deadline.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {mailtoUrl && (
+                  <a href={mailtoUrl} className="btn-primary w-full py-3.5 text-sm font-bold">
+                    <Send className="w-4 h-4" />
+                    Ask for Referral (Email)
+                  </a>
+                )}
+                {telUrl && (
+                  <a href={telUrl} className="btn-outline w-full py-3 text-sm font-semibold">
+                    <Phone className="w-4 h-4" />
+                    Call {job.contactPhone}
+                  </a>
+                )}
+                {job.applyUrl && (
                   <a
                     href={job.applyUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn-accent py-2 px-5 text-xs"
+                    className="btn-accent w-full py-3.5 text-sm font-bold"
                   >
-                    Apply Now
+                    Visit Career Website
                     <ExternalLink className="w-4 h-4" />
                   </a>
                 )}
-              </div>
-            </div>
-          </div>
-
-          {/* Right Column: Ask for Referral Form */}
-          <div className="lg:col-span-5 card p-6 sm:p-7 space-y-4 sticky top-20">
-            <div>
-              <span className="badge-blaze mb-2">Alumni Referral</span>
-              <h2 className="font-display text-xl font-bold text-[#2C3E50]">
-                Ask for a Referral
-              </h2>
-              <p className="text-xs text-slate-500 mt-1">
-                Your request is sent securely to {job.postedByName} and the MITRA admin team.
-              </p>
-            </div>
-
-            {job.isExpired ? (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
-                This posting has passed its deadline and is no longer accepting referral requests.
-              </div>
-            ) : (
-              <>
-                {feedback && (
-                  <div
-                    className={`rounded-xl border px-3.5 py-2.5 text-sm flex items-start gap-2 ${
-                      feedback.type === 'success'
-                        ? 'border-[#92dad2] bg-[#e8f7f5] text-[#00514a]'
-                        : 'border-rose-200 bg-rose-50 text-rose-700'
-                    }`}
-                  >
-                    {feedback.type === 'success' ? (
-                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-                    ) : (
-                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                    )}
-                    <span>{feedback.text}</span>
-                  </div>
+                {!mailtoUrl && !telUrl && !job.applyUrl && (
+                  <p className="text-sm text-slate-500">
+                    No direct contact details were provided for this posting.
+                  </p>
                 )}
-
-                <form onSubmit={handleReferralSubmit} className="space-y-3.5">
-                  <div>
-                    <label className="label-field">Full Name *</label>
-                    <input
-                      type="text"
-                      required
-                      value={referralForm.studentName}
-                      onChange={(e) =>
-                        setReferralForm({ ...referralForm, studentName: e.target.value })
-                      }
-                      placeholder="First and last name"
-                      className="input-field"
-                    />
-                  </div>
-                  <div>
-                    <label className="label-field">Email Address *</label>
-                    <input
-                      type="email"
-                      required
-                      value={referralForm.studentEmail}
-                      onChange={(e) =>
-                        setReferralForm({ ...referralForm, studentEmail: e.target.value })
-                      }
-                      placeholder="student@mitindore.ac.in"
-                      className="input-field"
-                    />
-                  </div>
-                  <div>
-                    <label className="label-field">Phone Number (optional)</label>
-                    <input
-                      type="tel"
-                      value={referralForm.phone}
-                      onChange={(e) =>
-                        setReferralForm({ ...referralForm, phone: e.target.value })
-                      }
-                      placeholder="+91 98260 12345"
-                      className="input-field"
-                    />
-                  </div>
-                  <div>
-                    <label className="label-field">Short Introduction *</label>
-                    <textarea
-                      rows={4}
-                      required
-                      minLength={10}
-                      value={referralForm.message}
-                      onChange={(e) =>
-                        setReferralForm({ ...referralForm, message: e.target.value })
-                      }
-                      placeholder="Share your graduation batch, relevant skills, and resume or portfolio link."
-                      className="input-field"
-                    />
-                  </div>
-                  <button type="submit" disabled={sending} className="btn-primary w-full py-3">
-                    <Send className="w-4 h-4" />
-                    {sending ? 'Submitting...' : 'Submit Referral Request'}
-                  </button>
-                </form>
-              </>
+              </div>
             )}
           </div>
         </div>

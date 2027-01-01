@@ -90,8 +90,8 @@ export default function AdminStartupsPage() {
             Incubation & Startups Management
           </h2>
           <p className="text-sm text-slate-600 mt-1">
-            Approve student startup ideas, update their progress stages, and review alumni support
-            requests.
+            Approve student and alumni startup ideas, update their progress stages, and review alumni
+            support requests.
           </p>
         </div>
 
