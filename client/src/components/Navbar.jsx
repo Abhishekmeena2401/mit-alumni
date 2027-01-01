@@ -15,7 +15,9 @@ import { useAuth } from '../context/AuthContext';
 import {
   NAVBAR_LOGO_PATH,
   NAVBAR_LOGO_ALT,
-  SITE_BRAND,
+  CENTER_LOGO_PATH,
+  CENTER_LOGO_ALT,
+  CENTER_LOGO_SUBTITLE,
   SITE_LOGO_PATH,
   SITE_LOGO_ALT,
 } from '../data/siteConfig';
@@ -62,9 +64,9 @@ export default function Navbar() {
     <header className="w-full bg-white">
       {/* Row 1: Clean, Balanced Branding Header (no full-form subtitle line) */}
       <div className="bg-white border-b border-[#2C3E50]/10">
-        <div className="container-page py-3.5 sm:py-4 grid grid-cols-[auto_1fr_auto] items-center gap-4">
+        <div className="container-page py-3 sm:py-3.5 grid grid-cols-[auto_1fr_auto] sm:grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4">
           {/* Left: MITRA Logo */}
-          <Link to="/" className="flex items-center shrink-0 group">
+          <Link to="/" className="flex items-center justify-self-start shrink-0 group">
             <img
               src={NAVBAR_LOGO_PATH}
               alt={NAVBAR_LOGO_ALT}
@@ -72,20 +74,22 @@ export default function Navbar() {
             />
           </Link>
 
-          {/* Center: Clean MITRA Wordmark + Subtitle */}
-          <Link to="/" className="text-center justify-self-center group px-2">
+          {/* Center: MITRA Central Logo + Subtitle */}
+          <Link to="/" className="text-center justify-self-center group px-1 sm:px-2 min-w-0">
             <div className="flex flex-col items-center leading-none">
-              <span className="font-display text-2xl sm:text-3xl md:text-[2.15rem] font-extrabold tracking-[0.14em] text-[#2C3E50] group-hover:text-[#009688] transition-colors">
-                {SITE_BRAND.shortName}
-              </span>
-              <span className="mt-1.5 text-[11px] sm:text-xs md:text-sm font-secondary font-semibold tracking-[0.06em] text-[#009688]">
-                {SITE_BRAND.subtitle}
+              <img
+                src={CENTER_LOGO_PATH}
+                alt={CENTER_LOGO_ALT}
+                className="h-10 sm:h-14 md:h-[4.25rem] w-auto max-w-full object-contain transition-transform duration-200 group-hover:scale-[1.03]"
+              />
+              <span className="mt-1 sm:mt-1.5 text-[10px] sm:text-xs md:text-sm font-secondary font-semibold tracking-[0.05em] text-[#009688] leading-tight sm:whitespace-nowrap">
+                {CENTER_LOGO_SUBTITLE}
               </span>
             </div>
           </Link>
 
           {/* Right: Balanced MIT Emblem */}
-          <div className="flex items-center justify-end shrink-0">
+          <div className="flex items-center justify-self-end justify-end shrink-0">
             <img
               src={SITE_LOGO_PATH}
               alt={SITE_LOGO_ALT}

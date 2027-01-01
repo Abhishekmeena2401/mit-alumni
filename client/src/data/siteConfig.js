@@ -16,6 +16,9 @@ export const SITE_LOGO_ALT = 'Malwa Institute of Technology Logo';
 export const NAVBAR_LOGO_PATH = '/assets/logo/mitra-logo.png';
 export const NAVBAR_LOGO_ALT =
   'MITRA — Malwa Institute of Technology Reconnect Alumni';
+export const CENTER_LOGO_PATH = '/assets/logo/mitra-central-logo.png';
+export const CENTER_LOGO_ALT = 'MITRA Logo';
+export const CENTER_LOGO_SUBTITLE = 'MIT Reconnect & Association';
 
 // Leave empty until official social media URLs are confirmed by the association.
 // Only non-empty URLs are rendered as clickable links.
