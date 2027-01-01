@@ -477,7 +477,7 @@ export default function IncubationPage() {
                         navigate(`/incubation/${startup._id}`);
                       }
                     }}
-                    className="card card-hover p-6 flex flex-col h-full cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#009688]"
+                    className="card card-hover border-2 border-[#2C3E50]/45 hover:border-[#00675d] p-6 flex flex-col h-full cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#009688]"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                       <span className="badge-navy">{startup.category}</span>

@@ -506,7 +506,7 @@ export default function JobsPage() {
                           navigate(`/jobs/${job._id}`);
                         }
                       }}
-                      className={`card card-hover p-6 flex flex-col h-full cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#009688] ${
+                      className={`card card-hover border-2 border-[#2C3E50]/45 hover:border-[#00675d] p-6 flex flex-col h-full cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#009688] ${
                         job.isExpired ? 'opacity-75 bg-slate-50' : 'bg-white'
                       }`}
                     >

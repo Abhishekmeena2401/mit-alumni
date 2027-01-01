@@ -30,7 +30,7 @@ export default function AlumniCard({ alumnus }) {
           openProfile();
         }
       }}
-      className="card card-hover p-6 flex flex-col h-full bg-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#009688]"
+      className="card card-hover border-2 border-[#2C3E50]/45 hover:border-[#00675d] p-6 flex flex-col h-full bg-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#009688]"
     >
       <div className="flex items-start gap-4 mb-4">
         {alumnus.profileImage ? (
