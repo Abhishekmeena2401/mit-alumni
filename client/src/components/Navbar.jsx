@@ -6,7 +6,7 @@ import {
   ShieldCheck,
   UserCircle2,
   LogOut,
-  LogIn,
+  UserPlus,
   Users,
   Rocket,
   Briefcase,
@@ -221,11 +221,11 @@ export default function Navbar() {
               </>
             ) : (
               <Link
-                to="/login"
-                className="inline-flex items-center gap-1.5 px-5 py-1.5 rounded-lg bg-[#FF6600] text-white text-sm font-semibold shadow-sm hover:bg-[#e65c00] transition-colors"
+                to="/signup"
+                className="inline-flex items-center gap-1.5 px-5 py-1.5 rounded-lg bg-[#FF6600] text-white text-sm font-semibold shadow-sm hover:bg-[#e65c00] transition-colors whitespace-nowrap"
               >
-                <LogIn className="w-4 h-4" />
-                <span>Login</span>
+                <UserPlus className="w-4 h-4" />
+                <span>Join as Alumni</span>
               </Link>
             )}
           </div>
@@ -295,9 +295,9 @@ export default function Navbar() {
                     </button>
                   </>
                 ) : (
-                  <Link to="/login" className="btn-accent w-full sm:w-auto">
-                    <LogIn className="w-4 h-4" />
-                    Login
+                  <Link to="/signup" className="btn-accent w-full sm:w-auto">
+                    <UserPlus className="w-4 h-4" />
+                    Join as Alumni
                   </Link>
                 )}
               </div>

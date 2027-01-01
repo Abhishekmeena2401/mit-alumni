@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   UserRound,
   Clock,
@@ -29,8 +29,6 @@ const STATUS_BADGE = {
 export default function ProfilePage() {
   const { user, setUser, accountStatus, logoutAll } = useAuth();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const isOnboarding = searchParams.get('onboarding') === '1';
 
   const isPresetDept = (dept) => !dept || DEPARTMENTS.includes(dept);
   const [deptChoice, setDeptChoice] = useState(
@@ -158,11 +156,6 @@ export default function ProfilePage() {
 
       const res = await api.put('/users/profile', payload);
       setUser({ ...res.data.data, id: res.data.data._id });
-      if (isOnboarding) {
-        // After completing step 2 details post-signup, redirect straight to the Home page
-        navigate('/');
-        return;
-      }
       setFeedback({ type: 'success', text: res.data.message });
     } catch (err) {
       setFeedback({
@@ -237,21 +230,7 @@ export default function ProfilePage() {
             )}
           </div>
 
-          {isOnboarding && (
-            <div className="mt-5 rounded-xl border border-[#92dad2] bg-[#e8f7f5] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-[#00514a]">
-              <div>
-                <p className="font-bold">Step 2 of 2 — Complete Your Profile Details</p>
-                <p className="text-xs text-[#00675d] mt-0.5">
-                  Add your occupation, organization, city, photo, or official college contact details below. Once saved, you will be redirected to the Home page.
-                </p>
-              </div>
-              <Link to="/" className="btn-outline py-1.5 px-3.5 text-xs shrink-0">
-                Skip to Home
-              </Link>
-            </div>
-          )}
-
-          {user?.role === 'alumni' && accountStatus === 'Pending' && !isOnboarding && (
+          {user?.role === 'alumni' && accountStatus === 'Pending' && (
             <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
               Your alumni profile is awaiting verification by an administrator. Once verified, it
               will appear in the Alumni Directory and you will be able to post jobs & referrals.
@@ -578,11 +557,7 @@ export default function ProfilePage() {
 
               <button type="submit" disabled={saving} className="btn-primary">
                 <Save className="w-4 h-4" />
-                {saving
-                  ? 'Saving...'
-                  : isOnboarding
-                  ? 'Save & Go to Home'
-                  : 'Save Changes'}
+                {saving ? 'Saving...' : 'Save Changes'}
               </button>
             </div>
           </form>
