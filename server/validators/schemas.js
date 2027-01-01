@@ -74,9 +74,34 @@ export const signupSchema = z.object({
     .refine((v) => v === undefined || (v >= 2000 && v <= 2100), 'Invalid graduation year.'),
   currentCourse: z.string().trim().max(80).optional().default(''),
   currentYear: z.string().trim().max(40).optional().default(''),
-  phone: optionalPhone,
+  phone: z
+    .string({ required_error: 'Mobile number is required.' })
+    .trim()
+    .min(1, 'Mobile number is required.')
+    .max(30, 'Phone number is too long.')
+    .refine((val) => /^[+]?[\d\s().-]{7,20}$/.test(val), {
+      message: 'Please enter a valid mobile number.',
+    }),
   officialCollegePhone: optionalPhone,
   officialCollegeEmail: optionalEmail,
+  profileImage: optionalImageString,
+  location: z.string().trim().max(120).optional().default(''),
+  occupation: z.string().trim().max(120).optional().default(''),
+  company: z.string().trim().max(140).optional().default(''),
+  businessName: z.string().trim().max(140).optional().default(''),
+  designation: z.string().trim().max(140).optional().default(''),
+  linkedin: z
+    .string()
+    .trim()
+    .max(300)
+    .refine((val) => !val || isValidHttpUrl(val), 'LinkedIn URL must start with http:// or https://.')
+    .optional()
+    .default(''),
+  bio: z.string().trim().max(1500).optional().default(''),
+  isMentor: z.boolean().optional().default(false),
+  showPhoneInDirectory: z.boolean().optional().default(true),
+  showEmailInDirectory: z.boolean().optional().default(true),
+  showOfficialContactToAlumni: z.boolean().optional().default(true),
 });
 
 export const loginSchema = z.object({

@@ -2,7 +2,7 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import User, { getEffectiveStatus } from '../models/User.js';
 import Session from '../models/Session.js';
-import { generateRandomToken, hashToken } from '../utils/security.js';
+import { generateRandomToken, hashToken, validateAndNormalizeImage } from '../utils/security.js';
 
 const ACCESS_TOKEN_TTL = '15m';
 const REFRESH_TOKEN_TTL_DAYS = 7;
@@ -115,6 +115,18 @@ export async function signup(req, res, next) {
       phone,
       officialCollegePhone,
       officialCollegeEmail,
+      profileImage,
+      location,
+      occupation,
+      company,
+      businessName,
+      designation,
+      linkedin,
+      bio,
+      isMentor,
+      showPhoneInDirectory,
+      showEmailInDirectory,
+      showOfficialContactToAlumni,
     } = req.body;
 
     const normalizedEmail = email.toLowerCase().trim();
@@ -124,6 +136,20 @@ export async function signup(req, res, next) {
         success: false,
         message: 'An account with this email is already registered.',
       });
+    }
+
+    let normalizedProfileImage = '';
+    if (profileImage !== undefined && profileImage !== '') {
+      const imgCheck = validateAndNormalizeImage(profileImage);
+      if (!imgCheck.valid) {
+        return res.status(400).json({
+          success: false,
+          message: imgCheck.message,
+        });
+      }
+      if (imgCheck.value !== undefined) {
+        normalizedProfileImage = imgCheck.value;
+      }
     }
 
     const hashedPassword = await bcrypt.hash(password, 12);
@@ -138,14 +164,26 @@ export async function signup(req, res, next) {
       role: userRole,
       accountStatus: 'Pending',
       isVerified: false,
-      isMentor: false,
+      profileImage: normalizedProfileImage,
       department: department || '',
       graduationYear: userRole === 'alumni' && graduationYear ? Number(graduationYear) : undefined,
       currentCourse: userRole === 'student' ? currentCourse || '' : '',
       currentYear: userRole === 'student' ? currentYear || '' : '',
       phone: phone || '',
+      location: location || '',
+      occupation: userRole === 'alumni' ? occupation || '' : '',
+      company: userRole === 'alumni' ? company || '' : '',
+      businessName: userRole === 'alumni' ? businessName || '' : '',
+      designation: userRole === 'alumni' ? designation || '' : '',
+      linkedin: linkedin || '',
+      bio: bio || '',
+      isMentor: userRole === 'alumni' ? Boolean(isMentor) : false,
+      showPhoneInDirectory: showPhoneInDirectory !== false,
+      showEmailInDirectory: showEmailInDirectory !== false,
       officialCollegePhone: userRole === 'student' ? officialCollegePhone || '' : '',
       officialCollegeEmail: userRole === 'student' ? officialCollegeEmail || '' : '',
+      showOfficialContactToAlumni:
+        userRole === 'student' ? showOfficialContactToAlumni !== false : true,
     });
 
     const { accessToken } = await issueSessionTokens(req, res, user);
