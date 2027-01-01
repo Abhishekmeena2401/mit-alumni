@@ -18,6 +18,7 @@ import {
   Facebook,
   Sparkles,
   CheckCircle2,
+  UserPlus,
 } from 'lucide-react';
 import SectionHeader from '../components/SectionHeader';
 import PresidentPortrait from '../components/PresidentPortrait';
@@ -250,19 +251,10 @@ export default function HomePage() {
                 Explore Alumni
                 <ArrowRight className="w-4 h-4" />
               </Link>
-              <Link to="/jobs" className="btn-accent px-6 py-3">
-                <Briefcase className="w-4 h-4" />
-                Jobs & Referrals
+              <Link to="/signup" className="btn-accent px-6 py-3">
+                <UserPlus className="w-4 h-4" />
+                Join as Alumni
               </Link>
-              {!isAuthenticated && (
-                <Link
-                  to="/signup"
-                  className="inline-flex items-center gap-1.5 px-4 py-3 text-sm font-semibold text-[#2C3E50] hover:text-[#009688] transition-colors"
-                >
-                  Join MITRA
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs font-semibold text-[#2C3E50]/85">
